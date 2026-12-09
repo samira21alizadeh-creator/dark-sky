@@ -1,0 +1,55 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack Android project
+        run: |
+          if [ ! -d android ]; then unzip -q android-project.zip; fi
+          test -f android/app/build.gradle
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Copy the web app into the APK
+        run: |
+          mkdir -p android/app/src/main/assets/www
+          cp index.html manifest.webmanifest icon-192.png icon-512.png android/app/src/main/assets/www/
+          for f in light.js osm.js; do
+            if [ -f "$f" ]; then cp "$f" android/app/src/main/assets/www/; echo "included $f"; fi
+          done
+
+      - name: Build APK
+        run: gradle -p android assembleRelease --no-daemon --stacktrace
+
+      - name: Rename
+        run: cp android/app/build/outputs/apk/release/app-release.apk AsemanTarik.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AsemanTarik-apk
+          path: AsemanTarik.apk
+
+      - name: Publish on the Releases page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk -y --cleanup-tag || true
+          gh release create apk AsemanTarik.apk --title "Aseman Tarik APK (build ${{ github.run_number }})" --notes "Latest Android build. Download AsemanTarik.apk on your phone and install it."

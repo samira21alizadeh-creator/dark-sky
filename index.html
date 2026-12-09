@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>آسمان تاریک</title>
+<meta name="description" content="انتخاب محل عکاسی نجومی: آلودگی نوری، ابر، گردوغبار، فاز ماه، ارتفاع و مسیر">
+<meta name="theme-color" content="#0a0d16">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vazirmatn@33.0.3/Vazirmatn-font-face.css">
+<style>
+/* VOICE: آرام و دقیق، مثل دفترچه‌ی رصد زیر نور قرمز
+   IDEA: اپ رصد شبانه؛ نقشه تمام‌صفحه و یک برگه‌ی کشویی از پایین
+   PICTURE: خود نقشه با لایه‌ی نور شهرها، روستاها، جاده‌ها و شبکه‌ی امتیاز
+   COLOUR/TYPE: سیاه‌آبی شب، متن روشن، قرمز چراغ رصد، آبی سرد؛ وزیرمتن
+   LAYOUT: موبایل = نقشه + برگه‌ی پایین با زبانه‌ها؛ دسکتاپ = ستون کناری */
+:root{color-scheme:dark;--bg:#0a0d16;--pan:#111625;--pan2:#161c2e;--line:#242b3f;--ink:#e9edf6;--mut:#8f98b0;--red:#ff5b4f;--blue:#7d9cf0;--ok:#62d39a;--warn:#f4c35a;--top:calc(56px + env(safe-area-inset-top))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 Vazirmatn,Tahoma,sans-serif}
+button,select,input{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:fixed;inset:0 0 auto 0;height:var(--top);padding:env(safe-area-inset-top) 12px 0;display:flex;align-items:center;gap:10px;background:rgba(10,13,22,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:1000}
+h1{font-size:18px;margin:0;font-weight:800;white-space:nowrap}
+h1 b{color:var(--red)}
+.moon{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.moon svg{width:22px;height:22px;flex:none}
+@media(max-width:480px){.moon .nn{display:none}}
+.pchip{margin-inline-start:auto;flex:none;min-height:36px;padding:4px 12px;border-radius:18px;border:1px solid var(--red);background:transparent;color:var(--red);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+#map{position:fixed;top:var(--top);inset-inline:0;bottom:0;direction:ltr;background:#05070d}
+.tchip{position:fixed;top:calc(var(--top) + 10px);inset-inline-start:10px;z-index:900;background:rgba(17,22,37,.9);border:1px solid var(--line);border-radius:14px;padding:4px 10px;font-size:13px;pointer-events:none;white-space:nowrap}
+.dark-tiles{filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.92) saturate(.6)}
+.leaflet-image-layer.smooth{image-rendering:auto;filter:blur(6px)}
+.leaflet-container{font-family:Vazirmatn,Tahoma,sans-serif;background:#05070d}
+@media(max-width:899px){.leaflet-bottom{margin-bottom:190px}}
+.leaflet-tooltip.num{background:none;border:0;box-shadow:none;color:#0a0d16;font:700 12px Vazirmatn,Tahoma}
+.leaflet-tooltip.num::before{display:none}
+.leaflet-control-layers{background:var(--pan);color:var(--ink);border:1px solid var(--line)!important;direction:rtl;text-align:right}
+.leaflet-control-layers-expanded{padding:8px 10px}
+.loc{width:34px;height:34px;display:grid;place-items:center;font-size:18px;cursor:pointer;background:#fff;color:#222}
+</style>
+<header>
+  <h1>آسمان <b>تاریک</b></h1>
+  <div class="moon" id="moonTop"></div>
+  <button class="pchip" id="pchip" aria-label="پروفایل عکاسی">—</button>
+</header>
+<div id="map"></div>
+<div class="tchip" id="tchip">—</div>
+
+<style>
+.sheet{position:fixed;inset-inline:0;bottom:0;z-index:1000;height:var(--sh,190px);background:var(--pan);border-top:1px solid var(--line);border-radius:18px 18px 0 0;display:flex;flex-direction:column;box-shadow:0 -10px 30px rgba(0,0,0,.45);transition:height .25s ease}
+.sheet.drag{transition:none}
+.grab{padding:8px 0 2px;display:grid;place-items:center;cursor:grab;touch-action:none}
+.grab i{width:44px;height:5px;border-radius:3px;background:#3a4258}
+.tabs{display:flex;gap:4px;padding:2px 10px 8px;border-bottom:1px solid var(--line);touch-action:none}
+.tabs button{flex:1;min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--mut);font-size:13px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.3}
+.tabs button svg{width:20px;height:20px}
+.tabs button[aria-selected=true]{background:var(--pan2);color:var(--ink)}
+.tabs button[aria-selected=true] svg{color:var(--red)}
+.body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom)}
+.pane{display:none}.pane.on{display:block}
+@media(min-width:900px){
+  .sheet{top:var(--top);bottom:0;height:auto!important;width:420px;inset-inline-end:auto;inset-inline-start:0;border-radius:0;border-top:0;border-inline-end:1px solid var(--line);box-shadow:none}
+  .grab{display:none}
+  #map{left:0;right:420px}
+  .tchip{inset-inline-start:440px}
+}
+</style>
+<section class="sheet" id="sheet" aria-label="پنل">
+  <div class="grab" id="grab"><i></i></div>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-t="layers" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/></svg>لایه‌ها</button>
+    <button role="tab" data-t="spot" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>گزارش</button>
+    <button role="tab" data-t="dark" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg>جای تاریک</button>
+    <button role="tab" data-t="prof" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-6M4 11V3M12 21v-9M12 8V3M20 21v-4M20 13V3M1 15h6M9 8h6M17 17h6"/></svg>پروفایل</button>
+  </nav>
+  <div class="body" id="sbody">
+<style>
+.sec{padding:14px 16px;border-bottom:1px solid var(--line)}
+.sec h2{font-size:16px;margin:0 0 8px;font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.seg button,.btn{min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid var(--line);background:var(--pan2);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#1a0705;font-weight:700}
+.btn.p{background:var(--blue);border-color:var(--blue);color:#0a0d16;font-weight:700}
+select{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--pan2);padding:4px 8px;font-size:16px}
+input[type=range]{width:100%;accent-color:var(--red);height:32px}
+.time{font-weight:700;white-space:nowrap}
+.legend{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:8px}
+.legend i{flex:1}
+.lg{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;margin-top:2px}
+.note{color:var(--mut);font-size:13px;margin:6px 0 0}
+.warn{color:var(--warn)}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--red)}
+.sw{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-inline-end:4px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;vertical-align:middle;margin-inline-end:4px}
+</style>
+<div class="pane on" id="p-layers">
+  <div class="sec">
+    <h2>لایه‌ی روی نقشه</h2>
+    <div class="seg" id="layerSeg">
+      <button data-l="score" aria-pressed="true">امتیاز عکاسی</button>
+      <button data-l="light" aria-pressed="false">آلودگی نوری</button>
+      <button data-l="cloud" aria-pressed="false">ابر</button>
+      <button data-l="dust" aria-pressed="false">گردوغبار</button>
+    </div>
+    <div style="margin-top:12px">
+      <div class="row" style="justify-content:space-between"><span>زمان پیش‌بینی</span><span class="time" id="tLabel">—</span></div>
+      <input type="range" id="tSlider" min="0" max="95" value="0" aria-label="زمان پیش‌بینی">
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="lg" id="legendTxt"></div>
+    <p class="note" id="gridNote">شبکه‌ی پیش‌بینی برای همین بخشی از نقشه که می‌بینی ساخته می‌شود.</p>
+    <div class="row" style="margin-top:8px"><button class="btn" id="refresh">به‌روزرسانی برای این محدوده</button></div>
+  </div>
+  <div class="sec">
+    <h2>منابع نور و جاده‌ها (OpenStreetMap)</h2>
+    <label class="chk"><input type="checkbox" id="osmOn" checked> نمایش روی نقشه</label>
+    <p class="note"><span class="dot" style="background:#ffd36b"></span>روستا <span class="dot" style="background:#ff9f43;margin-inline-start:10px"></span>شهرک <span class="dot" style="background:#ff5b4f;margin-inline-start:10px"></span>شهر <span class="sw" style="background:#f6a04d;margin-inline-start:10px"></span>آزادراه و بزرگراه <span class="sw" style="background:#9aa6c4;margin-inline-start:10px"></span>جاده‌ی اصلی</p>
+    <p class="note">روستاها از بزرگ‌نمایی ۹ به بعد دیده می‌شوند.</p>
+    <p class="note warn" id="osmWarn" hidden>فایل osm.js پیدا نشد؛ generate_osm.py را اجرا کن تا روستاها و جاده‌ها اضافه شوند.</p>
+  </div>
+  <div class="sec">
+    <h2>نقشه‌ی پایه</h2>
+    <div class="seg" id="baseSeg">
+      <button data-b="dark" aria-pressed="true">تاریک</button>
+      <button data-b="osm" aria-pressed="false">جاده‌ها (OSM)</button>
+      <button data-b="topo" aria-pressed="false">پستی‌بلندی</button>
+      <button data-b="sat" aria-pressed="false">ماهواره</button>
+    </div>
+    <p class="note" id="tileNote">اگر نقشه‌ی پایه خاکستری ماند، صفحه از روی فایل باز شده است؛ سرورهای نقشه برای فایل محلی کاشی نمی‌فرستند. سایت را روی GitHub Pages یا Netlify بگذار (راهنما در README).</p>
+  </div>
+</div>
+
+<style>
+.big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.big b{font-size:46px;line-height:1.05;font-weight:800}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.chip{background:var(--pan2);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.chip small{display:block;color:var(--mut);font-size:12px}
+.chip span{font-weight:700;overflow-wrap:anywhere}
+.ntabs{display:flex;gap:6px;margin:8px 0 10px;overflow-x:auto;scrollbar-width:none}
+.ntabs button{flex:none}
+.bars{display:flex;align-items:flex-end;gap:3px;height:110px;border-bottom:1px solid var(--line);direction:ltr}
+.bars div{flex:1;border-radius:4px 4px 0 0;min-height:2px}
+.bars div.tw{opacity:.35}
+.hrs{display:flex;gap:3px;direction:ltr;font-size:11px;color:var(--mut)}
+.hrs span{flex:1;text-align:center}
+.why{display:grid;gap:6px;margin-top:10px}
+.why div{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:13px}
+.why i{display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.why i b{display:block;height:100%;border-radius:4px}
+.why em{font-style:normal;text-align:left;color:var(--mut);direction:ltr}
+table.h{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+table.h th,table.h td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+table.h th{color:var(--mut);font-weight:500}
+.scroll{overflow-x:auto}
+.nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.empty{color:var(--mut)}
+</style>
+<div class="pane" id="p-spot"><div class="sec" id="spot"><h2>گزارش نقطه</h2><p class="empty">روی هر جای نقشه بزن تا گزارش آسمان آن نقطه برای چهار شب آینده بیاید.</p></div></div>
+
+<style>
+.dl{display:grid;gap:6px;margin-top:10px}
+.dl button{display:grid;gap:2px;text-align:start;min-height:52px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--pan2);cursor:pointer}
+.dl small{color:var(--mut)}
+</style>
+<div class="pane" id="p-dark">
+  <div class="sec">
+    <h2>تاریک‌ترین نقاط اطراف</h2>
+    <div class="row">
+      <label for="rad">شعاع</label>
+      <select id="rad"><option value="50">۵۰ کیلومتر</option><option value="100" selected>۱۰۰ کیلومتر</option><option value="200">۲۰۰ کیلومتر</option><option value="350">۳۵۰ کیلومتر</option></select>
+      <button class="btn p" id="findDark">پیدا کن</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="needRoad" checked> فقط نزدیک جاده (تا ۱۵ کیلومتر) و دور از روستا</label>
+    <p class="note">مرکز جست‌وجو نقطه‌ی انتخاب‌شده روی نقشه است، وگرنه مرکز نقشه.</p>
+    <div id="darkList"></div>
+  </div>
+</div>
+
+<style>
+.pgrid{display:grid;gap:6px}
+.pgrid button{display:grid;gap:2px;text-align:start;min-height:56px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--pan2);cursor:pointer}
+.pgrid button[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.pgrid small{color:var(--mut)}
+.wt{display:grid;grid-template-columns:8em minmax(0,1fr) 2.6em;gap:8px;align-items:center}
+.wt output{text-align:left;direction:ltr;font-weight:700}
+</style>
+<div class="pane" id="p-prof">
+  <div class="sec">
+    <h2>نوع عکاسی</h2>
+    <div class="pgrid" id="pgrid"></div>
+  </div>
+  <div class="sec">
+    <h2>وزن عامل‌ها</h2>
+    <p class="note" style="margin:0 0 8px">امتیاز = ۱۰۰ × حاصل‌ضرب (ضریب هر عامل به توان وزنش). وزن ۰ یعنی آن عامل نادیده گرفته شود، ۱ یعنی معمولی و ۲ یعنی دو برابر سخت‌گیرانه. با تغییر هر اسلایدر، پروفایل «سفارشی» می‌شود.</p>
+    <div class="pgrid" id="wts" style="gap:2px"></div>
+    <div class="row" style="margin-top:10px"><label for="sunLim">شروع عکاسی وقتی خورشید</label>
+      <select id="sunLim"><option value="-18">۱۸° زیر افق (تاریکی کامل)</option><option value="-15">۱۵° زیر افق</option><option value="-12">۱۲° زیر افق</option><option value="-6">۶° زیر افق (گرگ‌ومیش)</option></select></div>
+  </div>
+</div>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.9.0/suncalc.min.js"></script>
+<script src="light.js"></script>
+<script src="osm.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
+const fa = (n, d = 0) => Number(n).toLocaleString('fa-IR', {maximumFractionDigits: d, minimumFractionDigits: d});
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const hm = d => d instanceof Date && !isNaN(d) ? d.toLocaleTimeString('fa-IR', {hour: '2-digit', minute: '2-digit'}) : '—';
+const dayName = d => d.toLocaleDateString('fa-IR', {weekday: 'long', day: 'numeric', month: 'long'});
+const store = {get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
+const DEG = Math.PI / 180;
+const OM = 'https://api.open-meteo.com/v1/forecast', AQ = 'https://air-quality-api.open-meteo.com/v1/air-quality', EL = 'https://api.open-meteo.com/v1/elevation';
+const TZ = '&timezone=' + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || 'auto');
+const km = (a, b, c, d) => Math.hypot((a - c) * 110.57, (b - d) * 111.32 * Math.cos((a + c) / 2 * DEG));
+const isMobile = () => !matchMedia('(min-width:900px)').matches;
+
+/* ================= پروفایل‌ها ================= */
+const FACT = [
+  ['cloud', 'ابر'], ['moon', 'ماه'], ['light', 'آلودگی نوری'], ['local', 'نور محلی (روستا/جاده)'], ['dust', 'گردوغبار'],
+  ['hum', 'رطوبت و شبنم'], ['wind', 'باد سطحی'], ['seeing', 'سیینگ (جت‌استریم)'], ['core', 'هسته‌ی راه شیری']];
+const PROFILES = {
+  milky: {name: 'راه شیری و منظره', desc: 'لنز واید روی سه‌پایه؛ تاریکی آسمان و ماه مهم‌ترین‌اند', sun: -18, w: {cloud: 1, moon: 1.3, light: 1.3, local: 1, dust: .8, hum: .8, wind: .5, seeing: 0, core: .6}},
+  deep: {name: 'اجرام عمیق (سحابی، کهکشان)', desc: 'نوردهی طولانی با ردیاب؛ ماه، غبار و باد سخت‌گیرانه‌تر', sun: -18, w: {cloud: 1.3, moon: 1.6, light: 1.4, local: .7, dust: 1.2, hum: 1, wind: 1, seeing: .5, core: 0}},
+  planet: {name: 'سیاره‌ای و ماه', desc: 'آلودگی نوری و ماه مهم نیست؛ سیینگ تعیین‌کننده است', sun: -6, w: {cloud: 1, moon: 0, light: .1, local: 0, dust: .4, hum: .5, wind: .8, seeing: 1.6, core: 0}},
+  meteor: {name: 'بارش شهابی', desc: 'چشم و لنز خیلی واید؛ میدان دید باز و آسمان تاریک', sun: -15, w: {cloud: 1, moon: 1.4, light: 1.2, local: 1, dust: .6, hum: .6, wind: .3, seeing: 0, core: 0}},
+  custom: {name: 'سفارشی', desc: 'وزن‌های خودت', sun: -18, w: null}
+};
+let prof = store.get('prof', 'milky');
+let W = store.get('weights', null) || {...PROFILES[prof === 'custom' ? 'milky' : prof].w};
+let SUN = store.get('sun', PROFILES[prof].sun);
+if (prof !== 'custom') { W = {...PROFILES[prof].w}; SUN = PROFILES[prof].sun; }
+
+function renderProfiles() {
+  $('#pgrid').innerHTML = Object.entries(PROFILES).map(([k, p]) => `<button data-p="${k}" aria-pressed="${k === prof}"><b>${esc(p.name)}</b><small>${esc(p.desc)}</small></button>`).join('');
+  $$('#pgrid button').forEach(b => b.onclick = () => setProfile(b.dataset.p));
+  $('#wts').innerHTML = FACT.map(([k, n]) => `<div class="wt"><label for="w-${k}">${esc(n)}</label><input type="range" id="w-${k}" data-k="${k}" min="0" max="2" step="0.1" value="${W[k]}"><output id="o-${k}">${W[k].toFixed(1)}</output></div>`).join('');
+  $$('#wts input').forEach(i => i.oninput = () => { W[i.dataset.k] = +i.value; $('#o-' + i.dataset.k).textContent = (+i.value).toFixed(1); prof = 'custom'; saveProf(); });
+  $('#sunLim').value = String(SUN);
+  $('#pchip').textContent = PROFILES[prof].name;
+}
+function setProfile(k) {
+  prof = k;
+  if (k !== 'custom') { W = {...PROFILES[k].w}; SUN = PROFILES[k].sun; }
+  saveProf(); renderProfiles();
+}
+let profTimer;
+function saveProf() {
+  store.set('prof', prof); store.set('weights', W); store.set('sun', SUN);
+  $('#pchip').textContent = PROFILES[prof].name;
+  $$('#pgrid button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === prof));
+  clearTimeout(profTimer);
+  profTimer = setTimeout(() => { drawGrid(); if (spotData) renderSpot(); }, 150);
+}
+$('#sunLim').onchange = e => { SUN = +e.target.value; prof = 'custom'; saveProf(); };
+
+/* ================= عامل‌ها و امتیاز ================= */
+function factors(o) {
+  // o: {low,mid,high,total,aod,dust,sqm,moonAlt,moonFrac,sunAlt,rh,wind,jet,core,local}
+  const f = {};
+  const eff = o.low != null ? Math.max(o.low, o.mid, (o.high || 0) * .75) : (o.total ?? 0);
+  f.cloud = Math.max(.001, Math.pow(1 - clamp(eff, 0, 100) / 100, 1.5));
+  f.moon = o.moonAlt > 0 ? 1 - .85 * o.moonFrac * (.35 + .65 * Math.min(1, o.moonAlt / 40)) : 1;
+  f.light = o.sqm == null ? 1 : clamp((o.sqm - 17.5) / 4.3, .1, 1);
+  f.local = o.local ?? 1;
+  f.dust = o.aod == null ? 1 : clamp(1 - (o.aod - .1), .3, 1) * (o.dust > 150 ? .8 : 1);
+  f.hum = o.rh == null ? 1 : o.rh < 80 ? 1 : clamp(1 - (o.rh - 80) / 15 * .4, .6, 1);
+  f.wind = o.wind == null ? 1 : o.wind < 20 ? 1 : clamp(1 - (o.wind - 20) / 20 * .4, .6, 1);
+  f.seeing = o.jet == null ? 1 : o.jet < 60 ? 1 : clamp(1 - (o.jet - 60) / 100 * .6, .4, 1);
+  f.core = o.core == null ? 1 : o.core > 10 ? 1 : .7;
+  f.dark = o.sunAlt < SUN ? 1 : o.sunAlt < SUN + 6 ? .5 : 0;
+  let s = 100 * f.dark;
+  for (const [k] of FACT) s *= Math.pow(f[k], W[k]);
+  f.score = Math.round(s);
+  return f;
+}
+const scoreColor = s => s >= 70 ? '#62d39a' : s >= 45 ? '#c7d85a' : s >= 25 ? '#f4c35a' : s > 0 ? '#ff8a4f' : '#5a6276';
+
+/* ================= نقشه ================= */
+const map = L.map('map', {zoomControl: !isMobile() , preferCanvas: true, attributionControl: true}).setView([33.5, 53.5], 5);
+const canvasR = L.canvas({padding: .3});
+const OSMURL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', OSMATT = '© OpenStreetMap';
+const BASES = {
+  dark: L.tileLayer(OSMURL, {maxZoom: 19, attribution: OSMATT, className: 'dark-tiles'}),
+  osm: L.tileLayer(OSMURL, {maxZoom: 19, attribution: OSMATT}),
+  topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {maxZoom: 17, attribution: '© OpenTopoMap, © OpenStreetMap'}),
+  sat: L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg', {maxZoom: 15, attribution: 'Sentinel-2 cloudless © EOX (Copernicus 2020)'})
+};
+let base = store.get('base', 'dark');
+if (!BASES[base]) base = 'dark';
+BASES[base].addTo(map);
+function setBase(b) {
+  map.removeLayer(BASES[base]); base = b; BASES[b].addTo(map); BASES[b].bringToBack(); store.set('base', b);
+  $$('#baseSeg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.b === b));
+}
+$$('#baseSeg button').forEach(x => { x.setAttribute('aria-pressed', x.dataset.b === base); x.onclick = () => setBase(x.dataset.b); });
+let tileOK = false;
+Object.values(BASES).forEach(l => l.on('tileload', () => { tileOK = true; $('#tileNote').hidden = true; }));
+setTimeout(() => { if (!tileOK) $('#tileNote').classList.add('warn'); }, 6000);
+if (location.protocol.startsWith('http')) $('#tileNote').hidden = true;
+
+const Loc = L.Control.extend({options: {position: 'topleft'}, onAdd() {
+  const d = L.DomUtil.create('div', 'leaflet-bar'), a = L.DomUtil.create('a', 'loc', d);
+  a.href = '#'; a.title = 'موقعیت من'; a.setAttribute('role', 'button'); a.setAttribute('aria-label', 'موقعیت من');
+  a.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
+  L.DomEvent.on(a, 'click', e => { L.DomEvent.stop(e); locate(); });
+  return d;
+}});
+new Loc().addTo(map);
+const gridLayer = L.layerGroup().addTo(map), osmLayer = L.layerGroup().addTo(map), markLayer = L.layerGroup().addTo(map);
+let lightOverlay = null, pick = null;
+
+/* ================= آلودگی نوری ================= */
+let LV = null, LM = null;
+const SQM_NAT = () => (LM && LM.natural_sqm) || 22.0;
+const sqmOf = lr => SQM_NAT() - 2.5 * Math.log10(1 + Math.pow(10, lr));
+const bortle = s => s >= 21.99 ? 1 : s >= 21.89 ? 2 : s >= 21.69 ? 3 : s >= 20.49 ? 4 : s >= 19.5 ? 5 : s >= 18.94 ? 6 : s >= 18.38 ? 7 : s >= 17.8 ? 8 : 9;
+function lightAt(lat, lon) {
+  if (!LV || lat > LM.north || lat < LM.south || lon < LM.west || lon > LM.east) return null;
+  const i = Math.min(LM.h - 1, Math.floor((LM.north - lat) / (LM.north - LM.south) * LM.h));
+  const j = Math.min(LM.w - 1, Math.floor((lon - LM.west) / (LM.east - LM.west) * LM.w));
+  return LV[i * LM.w + j];
+}
+const LSTOPS = [[21.92, [0, 0, 0, 0]], [21.75, [20, 40, 110, 110]], [21.5, [30, 80, 200, 150]], [21.0, [40, 160, 90, 170]], [20.4, [200, 200, 40, 185]], [19.8, [245, 140, 30, 200]], [19.2, [230, 40, 30, 215]], [18.6, [220, 50, 200, 225]], [17.9, [255, 255, 255, 235]]];
+function lightColor(s) {
+  if (s >= LSTOPS[0][0]) return LSTOPS[0][1];
+  for (let k = 1; k < LSTOPS.length; k++) if (s >= LSTOPS[k][0]) {
+    const [s0, c0] = LSTOPS[k - 1], [s1, c1] = LSTOPS[k], f = (s0 - s) / (s0 - s1);
+    return c0.map((v, i) => v + (c1[i] - v) * f);
+  }
+  return LSTOPS[LSTOPS.length - 1][1];
+}
+async function loadLight() {
+  let meta, src;
+  if (window.LIGHT) { meta = LIGHT.meta; src = LIGHT.png; }
+  else { try { meta = await (await fetch('light.json')).json(); src = 'light.png'; } catch (e) { return; } }
+  const img = new Image(); img.src = src;
+  try { await img.decode(); } catch (e) { return; }
+  const Wd = meta.w, H = meta.h, c = document.createElement('canvas');
+  c.width = Wd; c.height = H;
+  const g = c.getContext('2d', {willReadFrequently: true});
+  g.drawImage(img, 0, 0);
+  const px = g.getImageData(0, 0, Wd, H).data;
+  LV = new Float32Array(Wd * H);
+  for (let k = 0; k < Wd * H; k++) LV[k] = (px[k * 4] * 256 + px[k * 4 + 1]) / 65535 * 6 - 3;
+  LM = meta;
+  const my = la => Math.log(Math.tan(Math.PI / 4 + la * DEG / 2)), mN = my(meta.north), mS = my(meta.south);
+  const out = g.createImageData(Wd, H), o = out.data, lut = new Map();
+  for (let y = 0; y < H; y++) {
+    const lat = Math.atan(Math.sinh(mN - (y + .5) / H * (mN - mS))) / DEG;
+    const sr = clamp(Math.floor((meta.north - lat) / (meta.north - meta.south) * H), 0, H - 1);
+    for (let x = 0; x < Wd; x++) {
+      const v = LV[sr * Wd + x], key = Math.round(v * 200);
+      let col = lut.get(key); if (!col) { col = lightColor(sqmOf(v)); lut.set(key, col); }
+      const q = (y * Wd + x) * 4; o[q] = col[0]; o[q + 1] = col[1]; o[q + 2] = col[2]; o[q + 3] = col[3];
+    }
+  }
+  g.putImageData(out, 0, 0);
+  const url = URL.createObjectURL(await new Promise(r => c.toBlob(r)));
+  lightOverlay = L.imageOverlay(url, [[meta.south, meta.west], [meta.north, meta.east]], {opacity: .85});
+  setLayer(curLayer);
+  if (spotData) renderSpot();
+}
+
+/* ================= OSM: روستاها، شهرها، جاده‌ها ================= */
+let PL = null, RD = null;
+const PB = new Map(), RB = new Map(), CELL = .1;
+const ck = (la, lo) => Math.floor(la / CELL) * 4000 + Math.floor(lo / CELL);
+function loadOSM() {
+  const D = window.OSMD;
+  if (!D) { $('#osmWarn').hidden = false; return; }
+  PL = D.places;
+  PL.forEach((p, i) => { const k = ck(p[0], p[1]); (PB.get(k) || PB.set(k, []).get(k)).push(i); });
+  RD = D.roads.map(r => {
+    const pts = []; let la = 0, lo = 0;
+    for (let i = 2; i < r.length; i += 2) { la += r[i]; lo += r[i + 1]; pts.push([la / 1e4, lo / 1e4]); }
+    let s = 90, n = -90, w = 180, e = -180;
+    for (const [a, b] of pts) { s = Math.min(s, a); n = Math.max(n, a); w = Math.min(w, b); e = Math.max(e, b); }
+    return {c: r[0], lit: r[1], pts, s, n, w, e};
+  });
+  RD.forEach((r, ri) => {
+    for (let k = 1; k < r.pts.length; k++) {
+      const [a1, b1] = r.pts[k - 1], [a2, b2] = r.pts[k];
+      for (let i = Math.floor(Math.min(a1, a2) / CELL); i <= Math.floor(Math.max(a1, a2) / CELL); i++)
+        for (let j = Math.floor(Math.min(b1, b2) / CELL); j <= Math.floor(Math.max(b1, b2) / CELL); j++) {
+          const key = i * 4000 + j; (RB.get(key) || RB.set(key, []).get(key)).push(ri * 100000 + k);
+        }
+    }
+  });
+  drawOSM();
+}
+function nearestPlace(lat, lon, minType, maxKm) {
+  if (!PL) return null;
+  const r = Math.ceil(maxKm / 9) + 1, i0 = Math.floor(lat / CELL), j0 = Math.floor(lon / CELL);
+  let best = null;
+  for (let i = i0 - r; i <= i0 + r; i++) for (let j = j0 - r; j <= j0 + r; j++) {
+    const b = PB.get(i * 4000 + j); if (!b) continue;
+    for (const id of b) { const p = PL[id]; if (p[2] < minType) continue; const d = km(lat, lon, p[0], p[1]); if (d <= maxKm && (!best || d < best.d)) best = {p, d}; }
+  }
+  return best;
+}
+function nearestRoad(lat, lon, minClass, maxKm) {
+  if (!RD) return null;
+  const r = Math.ceil(maxKm / 9) + 1, i0 = Math.floor(lat / CELL), j0 = Math.floor(lon / CELL), cx = 111.32 * Math.cos(lat * DEG), seen = new Set();
+  let best = null;
+  for (let i = i0 - r; i <= i0 + r; i++) for (let j = j0 - r; j <= j0 + r; j++) {
+    const b = RB.get(i * 4000 + j); if (!b) continue;
+    for (const id of b) {
+      if (seen.has(id)) continue; seen.add(id);
+      const rd = RD[Math.floor(id / 100000)]; if (rd.c < minClass) continue;
+      const k = id % 100000, [a1, b1] = rd.pts[k - 1], [a2, b2] = rd.pts[k];
+      const x1 = (b1 - lon) * cx, y1 = (a1 - lat) * 110.57, x2 = (b2 - lon) * cx, y2 = (a2 - lat) * 110.57;
+      const dx = x2 - x1, dy = y2 - y1, t = clamp(-(x1 * dx + y1 * dy) / (dx * dx + dy * dy || 1), 0, 1);
+      const d = Math.hypot(x1 + t * dx, y1 + t * dy);
+      if (d <= maxKm && (!best || d < best.d)) best = {d, c: rd.c, lit: rd.lit};
+    }
+  }
+  return best;
+}
+// نور مستقیم محلی: چراغ روستا و شهر نزدیک، و نور ماشین‌ها در آزادراه/بزرگراه
+function localGlare(lat, lon) {
+  if (!PL && !RD) return {f: 1};
+  let f = 1;
+  const v = nearestPlace(lat, lon, 1, 4), t = nearestPlace(lat, lon, 2, 12), c = nearestPlace(lat, lon, 3, 30), r = nearestRoad(lat, lon, 2, 3);
+  if (v) f *= v.d < 1.5 ? .7 : v.d < 3 ? .85 : .95;
+  if (t) f *= t.d < 5 ? .75 : t.d < 10 ? .9 : 1;
+  if (c) f *= c.d < 15 ? .85 : .95;
+  if (r) f *= r.d < .5 ? (r.lit ? .7 : .8) : r.d < 2 ? .92 : 1;
+  return {f, v, t, c, r};
+}
+const PCOL = ['', '#ffd36b', '#ff9f43', '#ff5b4f'];
+function drawOSM() {
+  osmLayer.clearLayers();
+  if (!$('#osmOn').checked || (!PL && !RD)) return;
+  const z = map.getZoom(), b = map.getBounds().pad(.1), s = b.getSouth(), n = b.getNorth(), w = b.getWest(), e = b.getEast();
+  if (RD) {
+    const minC = z < 7 ? 2 : 1;
+    for (const r of RD) {
+      if (r.c < minC || r.n < s || r.s > n || r.e < w || r.w > e) continue;
+      L.polyline(r.pts, {renderer: canvasR, color: r.c >= 2 ? '#f6a04d' : '#9aa6c4', weight: r.c === 3 ? 2.2 : r.c === 2 ? 1.6 : 1, opacity: .75, interactive: false}).addTo(osmLayer);
+    }
+  }
+  if (PL) {
+    const minT = z >= 9 ? 1 : z >= 7 ? 2 : 3;
+    let cnt = 0;
+    for (let i = Math.floor(s / CELL); i <= Math.floor(n / CELL) && cnt < 2500; i++)
+      for (let j = Math.floor(w / CELL); j <= Math.floor(e / CELL) && cnt < 2500; j++) {
+        const bk = PB.get(i * 4000 + j); if (!bk) continue;
+        for (const id of bk) {
+          const p = PL[id]; if (p[2] < minT) continue; cnt++;
+          L.circleMarker([p[0], p[1]], {renderer: canvasR, radius: p[2] === 3 ? (z < 7 ? 3.5 : 6) : p[2] === 2 ? (z < 8 ? 2.5 : 4) : 2.5, stroke: false, fillColor: PCOL[p[2]], fillOpacity: .9})
+            .bindTooltip(esc(p[4] || 'بی‌نام') + (p[3] ? ' · جمعیت ' + fa(p[3]) : ''), {direction: 'top'}).addTo(osmLayer);
+        }
+      }
+  }
+}
+$('#osmOn').onchange = drawOSM;
+
+/* ================= ماه و نجوم ================= */
+function moonInfo(date, lat, lon) {
+  const il = SunCalc.getMoonIllumination(date), p = il.phase;
+  const name = p < .03 || p > .97 ? 'ماه نو' : p < .22 ? 'هلال رو به افزایش' : p < .28 ? 'تربیع اول' : p < .47 ? 'کوژ رو به افزایش' : p < .53 ? 'بدر (ماه کامل)' : p < .72 ? 'کوژ رو به کاهش' : p < .78 ? 'تربیع دوم' : 'هلال رو به کاهش';
+  const t = lat != null ? SunCalc.getMoonTimes(date, lat, lon) : {};
+  return {frac: il.fraction, phase: p, name, rise: t.rise, set: t.set};
+}
+function moonSvg(phase) {
+  const r = 12, k = Math.cos(phase * 2 * Math.PI), wax = phase < .5, rx = Math.abs(k) * r;
+  const side = wax ? 1 : 0, inner = (phase < .25 || phase > .75) ? (wax ? 0 : 1) : (wax ? 1 : 0);
+  return `<svg viewBox="-13 -13 26 26" aria-hidden="true"><circle r="12" fill="#1d2335"/><path d="M0,-${r} A${r},${r} 0 0 ${side} 0,${r} A${rx},${r} 0 0 ${inner} 0,-${r}" fill="#f2ecd6"/></svg>`;
+}
+function nextNewMoon(from) {
+  let prev = SunCalc.getMoonIllumination(from).phase;
+  for (let h = 6; h < 24 * 32; h += 6) { const t = new Date(+from + h * 3600e3), ph = SunCalc.getMoonIllumination(t).phase; if (ph < prev) return t; prev = ph; }
+  return null;
+}
+function coreAlt(date, lat, lon) {
+  const jd = date / 864e5 + 2440587.5, gmst = (280.46061837 + 360.98564736629 * (jd - 2451545)) % 360;
+  const ha = (gmst + lon - 266.417) * DEG, de = -29.008 * DEG, ph = lat * DEG;
+  return Math.asin(Math.sin(ph) * Math.sin(de) + Math.cos(ph) * Math.cos(de) * Math.cos(ha)) / DEG;
+}
+function renderMoonTop() {
+  const c = map.getCenter(), now = new Date(), m = moonInfo(now, c.lat, c.lng), nn = nextNewMoon(now);
+  $('#moonTop').innerHTML = moonSvg(m.phase) + `<span>${esc(m.name)} ${fa(m.frac * 100)}٪</span>${nn ? '<span class="nn">· ماه نو: ' + esc(nn.toLocaleDateString('fa-IR', {day: 'numeric', month: 'long'})) + '</span>' : ''}`;
+}
+
+/* ================= زمان ================= */
+const T0 = (() => { const d = new Date(); d.setMinutes(0, 0, 0); return +d; })();
+const slider = $('#tSlider');
+(() => { const d = new Date(T0); d.setHours(23); if (+d < T0) d.setDate(d.getDate() + 1); slider.value = Math.round((+d - T0) / 3600e3); })();
+const selTime = () => T0 + slider.value * 3600e3;
+const LNAME = {score: 'امتیاز', light: 'آلودگی نوری', cloud: 'ابر', dust: 'گردوغبار'};
+function tLabel() {
+  const d = new Date(selTime());
+  $('#tLabel').textContent = dayName(d) + '، ' + hm(d);
+  $('#tchip').textContent = LNAME[curLayer] + (curLayer === 'light' ? '' : ' · ' + d.toLocaleDateString('fa-IR', {weekday: 'short'}) + ' ' + hm(d));
+}
+
+/* ================= شبکه‌ی پیش‌بینی ================= */
+let grid = null, curLayer = 'score', gridBusy = false;
+const N = 12;
+async function loadGrid() {
+  if (gridBusy) return; gridBusy = true;
+  $('#gridNote').textContent = 'در حال دریافت پیش‌بینی…';
+  map.invalidateSize();
+  const b = map.getBounds(), cells = [];
+  const s = Math.max(b.getSouth(), -85), n = Math.min(b.getNorth(), 85), w = b.getWest(), e = b.getEast();
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const la0 = s + (n - s) * i / N, la1 = s + (n - s) * (i + 1) / N, lo0 = w + (e - w) * j / N, lo1 = w + (e - w) * (j + 1) / N;
+    cells.push({b: [[la0, lo0], [la1, lo1]], lat: (la0 + la1) / 2, lon: (lo0 + lo1) / 2});
+  }
+  const lat = cells.map(c => c.lat.toFixed(3)).join(','), lon = cells.map(c => c.lon.toFixed(3)).join(',');
+  try {
+    const [fw, aq] = await Promise.all([
+      fetch(`${OM}?latitude=${lat}&longitude=${lon}&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_250hPa&forecast_days=5&timeformat=unixtime${TZ}`).then(r => r.json()),
+      fetch(`${AQ}?latitude=${lat}&longitude=${lon}&hourly=aerosol_optical_depth,dust&forecast_days=5&timeformat=unixtime${TZ}`).then(r => r.json()).catch(() => null)]);
+    if (fw.error) throw new Error(fw.reason);
+    const fa_ = Array.isArray(fw) ? fw : [fw], aa = aq && !aq.error ? (Array.isArray(aq) ? aq : [aq]) : [];
+    cells.forEach((c, k) => { c.f = fa_[k] && fa_[k].hourly; c.a = aa[k] && aa[k].hourly; });
+    grid = cells;
+    $('#gridNote').textContent = 'شبکه برای همین محدوده ساخته شد. بعد از جابه‌جا کردن نقشه، «به‌روزرسانی» را بزن.';
+  } catch (e) {
+    $('#gridNote').textContent = 'دریافت پیش‌بینی نشد (اینترنت یا محدودیت سرویس). دوباره امتحان کن.';
+  }
+  gridBusy = false;
+  drawGrid();
+}
+const idxAt = (times, t) => times ? times.indexOf(Math.round(t / 1000)) : -1;
+function cellValues(c, t) {
+  const o = {};
+  if (c.f) { const k = idxAt(c.f.time, t); if (k >= 0) { o.total = c.f.cloud_cover[k]; o.low = c.f.cloud_cover_low[k]; o.mid = c.f.cloud_cover_mid[k]; o.high = c.f.cloud_cover_high[k]; o.jet = c.f.wind_speed_250hPa[k]; } }
+  if (c.a) { const k = idxAt(c.a.time, t); if (k >= 0) { o.aod = c.a.aerosol_optical_depth[k]; o.dust = c.a.dust[k]; } }
+  const lv = lightAt(c.lat, c.lon); if (lv != null) o.sqm = sqmOf(lv);
+  const d = new Date(t);
+  o.moonAlt = SunCalc.getMoonPosition(d, c.lat, c.lon).altitude / DEG; o.moonFrac = SunCalc.getMoonIllumination(d).fraction;
+  o.sunAlt = SunCalc.getPosition(d, c.lat, c.lon).altitude / DEG; o.core = coreAlt(d, c.lat, c.lon);
+  return o;
+}
+const cloudCol = v => `rgba(235,240,255,${(v / 100 * .75).toFixed(2)})`;
+const dustCol = a => a == null ? 'rgba(0,0,0,0)' : `rgba(214,150,60,${clamp((a - .05) / .8, 0, .85).toFixed(2)})`;
+function drawGrid() {
+  gridLayer.clearLayers(); tLabel();
+  if (!grid || curLayer === 'light') return;
+  const t = selTime(), cv = document.createElement('canvas'); cv.width = N; cv.height = N;
+  const g = cv.getContext('2d');
+  grid.forEach((c, k) => {
+    const o = cellValues(c, t), i = Math.floor(k / N), j = k % N;
+    g.fillStyle = curLayer === 'cloud' ? cloudCol(o.total ?? 0) : curLayer === 'dust' ? dustCol(o.aod) : scoreColor(factors(o).score);
+    g.fillRect(j, N - 1 - i, 1, 1);
+  });
+  L.imageOverlay(cv.toDataURL(), [grid[0].b[0], grid[grid.length - 1].b[1]], {opacity: curLayer === 'score' ? .6 : 1, className: 'smooth'}).addTo(gridLayer);
+}
+function setLayer(l) {
+  curLayer = l;
+  $$('#layerSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === l));
+  if (lightOverlay) { if (l === 'light' || l === 'score') lightOverlay.addTo(map); else map.removeLayer(lightOverlay); lightOverlay.setOpacity(l === 'light' ? .85 : .4); }
+  legend(); drawGrid();
+}
+function legend() {
+  let cols, txt;
+  if (curLayer === 'light') { cols = [21.95, 21.6, 21.25, 20.7, 20.1, 19.5, 18.9, 18.2, 17.8].map(s => `rgb(${lightColor(s).slice(0, 3).map(Math.round).join(',')})`); cols[0] = '#05070d'; txt = ['آسمان طبیعی (بورتل ۱)', 'حومه', 'شهر (۹)']; if (!LV) txt = ['فایل light.js بارگذاری نشده', '', '']; }
+  else if (curLayer === 'cloud') { cols = [0, 20, 40, 60, 80, 100].map(cloudCol); txt = ['صاف', '۵۰٪', 'ابری']; }
+  else if (curLayer === 'dust') { cols = [.05, .2, .4, .6, .85].map(dustCol); txt = ['هوای تمیز', 'مه‌آلود', 'غبار شدید']; }
+  else { cols = [0, 10, 30, 50, 80].map(scoreColor); txt = ['نامناسب', 'متوسط', 'عالی']; }
+  $('#legend').innerHTML = cols.map(c => `<i style="background:${c}"></i>`).join('');
+  $('#legendTxt').innerHTML = txt.map(t => `<span>${esc(t)}</span>`).join('');
+}
+
+/* ================= برگه‌ی پایین (موبایل) ================= */
+const sheet = $('#sheet');
+const SNAP = () => [190, Math.round(innerHeight * .55), Math.round(innerHeight - 70)];
+let snap = 0;
+function setSnap(k) { snap = clamp(k, 0, 2); sheet.style.setProperty('--sh', SNAP()[snap] + 'px'); }
+function tab(t) {
+  $$('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
+  $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t));
+  $('#sbody').scrollTop = 0;
+  if (isMobile() && snap === 0) setSnap(1);
+}
+$$('#tabs button').forEach(b => b.onclick = () => tab(b.dataset.t));
+$('#pchip').onclick = () => tab('prof');
+(() => {
+  let y0 = null, h0 = 0, moved = false;
+  const down = e => { if (!isMobile()) return; y0 = e.clientY; h0 = sheet.getBoundingClientRect().height; moved = false; sheet.classList.add('drag'); };
+  const move = e => { if (y0 == null) return; const dy = e.clientY - y0; if (Math.abs(dy) > 6) moved = true; if (moved) sheet.style.setProperty('--sh', clamp(h0 - dy, 120, innerHeight - 60) + 'px'); };
+  const up = e => {
+    if (y0 == null) return; sheet.classList.remove('drag');
+    const h = sheet.getBoundingClientRect().height, s = SNAP();
+    if (!moved) { if (e.target.closest('.grab')) setSnap(snap === 0 ? 1 : 0); else setSnap(snap); }
+    else { let best = 0; s.forEach((v, i) => { if (Math.abs(v - h) < Math.abs(s[best] - h)) best = i; }); setSnap(best); }
+    y0 = null;
+  };
+  for (const el of [$('#grab'), $('#tabs')]) el.addEventListener('pointerdown', down);
+  addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+})();
+setSnap(0);
+
+/* ================= گزارش نقطه ================= */
+let spotData = null, spotNight = 0;
+function selectPoint(ll) {
+  pick = ll;
+  markLayer.clearLayers();
+  L.circleMarker(ll, {radius: 9, color: '#ff5b4f', weight: 3, fillOpacity: .2}).addTo(markLayer);
+  tab('spot');
+  showSpot(ll.lat, ll.lng);
+}
+async function showSpot(lat, lon) {
+  const el = $('#spot');
+  el.innerHTML = '<h2>گزارش نقطه</h2><p class="empty">در حال دریافت…</p>';
+  const q = `latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}`;
+  try {
+    const [f, a, e] = await Promise.all([
+      fetch(`${OM}?${q}&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,wind_speed_10m,wind_gusts_10m,wind_speed_250hPa&forecast_days=5&timeformat=unixtime${TZ}`).then(r => r.json()),
+      fetch(`${AQ}?${q}&hourly=aerosol_optical_depth,dust,pm10&forecast_days=5&timeformat=unixtime${TZ}`).then(r => r.json()).catch(() => null),
+      fetch(`${EL}?${q}`).then(r => r.json()).catch(() => null)]);
+    if (!f.hourly) throw new Error(f.reason || 'بدون داده');
+    spotData = {lat, lon, f: f.hourly, a: a && a.hourly, elev: e && e.elevation ? e.elevation[0] : null};
+    spotNight = 0; renderSpot();
+  } catch (err) {
+    el.innerHTML = `<h2>گزارش نقطه</h2><p class="warn">دریافت پیش‌بینی نشد: ${esc(err.message)}</p>`;
+  }
+}
+function nightTimes(k) {
+  const {lat, lon} = spotData, b = new Date(); b.setHours(12, 0, 0, 0); b.setDate(b.getDate() + k);
+  const t1 = SunCalc.getTimes(b, lat, lon), t2 = SunCalc.getTimes(new Date(+b + 864e5), lat, lon);
+  return {base: b, sunset: t1.sunset, dark: t1.night, darkEnd: t2.nightEnd, sunrise: t2.sunrise};
+}
+function hourRows(n, lg) {
+  const {lat, lon, f, a} = spotData, lv = lightAt(lat, lon), sqm = lv != null ? sqmOf(lv) : null, rows = [];
+  for (let k = 0; k < f.time.length; k++) {
+    const t = f.time[k] * 1000; if (t < +n.sunset || t > +n.sunrise) continue;
+    const d = new Date(t), ka = a ? a.time.indexOf(f.time[k]) : -1;
+    const o = {total: f.cloud_cover[k], low: f.cloud_cover_low[k], mid: f.cloud_cover_mid[k], high: f.cloud_cover_high[k], rh: f.relative_humidity_2m[k], wind: f.wind_speed_10m[k], jet: f.wind_speed_250hPa[k],
+      aod: ka >= 0 ? a.aerosol_optical_depth[ka] : null, dust: ka >= 0 ? a.dust[ka] : null, sqm, local: lg.f,
+      moonAlt: SunCalc.getMoonPosition(d, lat, lon).altitude / DEG, moonFrac: SunCalc.getMoonIllumination(d).fraction,
+      sunAlt: SunCalc.getPosition(d, lat, lon).altitude / DEG, core: coreAlt(d, lat, lon)};
+    rows.push({t: d, o, f: factors(o), temp: f.temperature_2m[k], dew: f.dew_point_2m[k]});
+  }
+  return rows;
+}
+const placeTxt = (x, label) => x ? `${esc(x.p[4] || label)} · ${fa(x.d, 1)} کیلومتر` : '—';
+function renderSpot() {
+  const {lat, lon, elev} = spotData, n = nightTimes(spotNight), lg = localGlare(lat, lon), rows = hourRows(n, lg);
+  const dark = rows.filter(r => r.f.dark === 1);
+  const best = dark.reduce((m, r) => !m || r.f.score > m.f.score ? r : m, null);
+  const avg = dark.length ? Math.round(dark.reduce((s, r) => s + r.f.score, 0) / dark.length) : 0;
+  const lv = lightAt(lat, lon), sqm = lv != null ? sqmOf(lv) : null, m = moonInfo(n.base, lat, lon);
+  const core = rows.filter(r => r.f.dark && r.o.core > 10), jetMax = rows.length ? Math.max(...rows.map(r => r.o.jet || 0)) : 0;
+  const seeing = jetMax < 60 ? 'خوب' : jetMax < 120 ? 'متوسط' : 'ضعیف';
+  const verdict = avg >= 65 ? 'شب خوبی برای عکاسی است' : avg >= 40 ? 'قابل‌قبول، با محدودیت' : avg >= 20 ? 'ضعیف' : 'مناسب نیست';
+  const tabs = [0, 1, 2, 3].map(k => { const d = new Date(); d.setDate(d.getDate() + k); return `<button class="btn" data-n="${k}" aria-pressed="${k === spotNight}" style="${k === spotNight ? 'background:var(--red);color:#1a0705;border-color:var(--red);font-weight:700' : ''}">${k === 0 ? 'امشب' : esc(d.toLocaleDateString('fa-IR', {weekday: 'long'}))}</button>`; }).join('');
+  const bars = rows.map(r => `<div class="${r.f.dark === 1 ? '' : 'tw'}" style="height:${Math.max(2, r.f.score)}%;background:${scoreColor(r.f.score)}"></div>`).join('');
+  const hrs = rows.map((r, i) => `<span>${i % 2 ? '' : r.t.getHours()}</span>`).join('');
+  const why = best ? FACT.filter(([k]) => W[k] > 0).map(([k, nm]) => { const v = best.f[k], p = Math.pow(v, W[k]); return `<div><span>${esc(nm)}</span><i><b style="width:${Math.round(p * 100)}%;background:${p > .85 ? 'var(--ok)' : p > .6 ? 'var(--warn)' : 'var(--red)'}"></b></i><em>×${p.toFixed(2)}</em></div>`; }).join('') : '';
+  const table = rows.filter(r => r.f.dark).map(r => `<tr><td>${esc(hm(r.t))}</td><td style="color:${scoreColor(r.f.score)};font-weight:700">${fa(r.f.score)}</td><td>${fa(r.o.total)}٪</td><td>${r.o.aod == null ? '—' : fa(r.o.aod, 2)}</td><td>${r.o.moonAlt > 0 ? fa(r.o.moonAlt) + '°' : 'زیر افق'}</td><td>${fa(r.o.rh)}٪</td><td>${fa(r.o.wind)}</td><td>${fa(r.o.jet || 0)}</td><td>${r.o.core > 0 ? fa(r.o.core) + '°' : '—'}</td></tr>`).join('');
+  const ll = `${lat.toFixed(5)},${lon.toFixed(5)}`;
+  $('#spot').innerHTML = `
+    <h2>گزارش نقطه <small style="color:var(--mut);font-weight:400">${fa(lat, 4)}، ${fa(lon, 4)} · ${esc(PROFILES[prof].name)}</small></h2>
+    <div class="ntabs">${tabs}</div>
+    <div class="big"><b style="color:${scoreColor(avg)}">${fa(avg)}</b><span>از ۱۰۰ · ${esc(verdict)}</span></div>
+    <p class="note">${best && best.f.score > 0 ? `بهترین ساعت <b style="color:var(--ink)">${esc(hm(best.t))}</b> با امتیاز ${fa(best.f.score)}` : 'در ساعت‌های تاریک این شب امتیاز مناسبی پیدا نشد.'}</p>
+    <div class="bars">${bars || '<p class="empty">داده‌ای برای این شب نیست</p>'}</div><div class="hrs">${hrs}</div>
+    <p class="note">ستون‌های کم‌رنگ: هنوز به حد تاریکی این پروفایل نرسیده.</p>
+    ${why ? `<h2 style="margin-top:14px">چرا این امتیاز؟ (بهترین ساعت)</h2><div class="why">${why}</div>` : ''}
+    <div class="nav">
+      <a class="btn p" href="geo:${ll}?q=${ll}">مسیریابی با اپ گوشی</a>
+      <a class="btn" href="https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=%3B${encodeURIComponent(ll)}" target="_blank" rel="noopener">مسیر در OpenStreetMap</a>
+      <a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${ll}" target="_blank" rel="noopener">Google Maps</a>
+      <button class="btn" id="copyLL">کپی مختصات</button>
+    </div>
+    <div class="chips">
+      <div class="chip"><small>تاریکی کامل</small><span>${esc(hm(n.dark))} تا ${esc(hm(n.darkEnd))}</span></div>
+      <div class="chip"><small>ماه · ${esc(m.name)}</small><span>${fa(m.frac * 100)}٪ · طلوع ${esc(hm(m.rise))} · غروب ${esc(hm(m.set))}</span></div>
+      <div class="chip"><small>آلودگی نوری (تخمینی)</small><span>${sqm == null ? 'بدون داده' : `SQM ${fa(sqm, 2)} · بورتل ${fa(bortle(sqm))}`}</span></div>
+      <div class="chip"><small>ارتفاع از سطح دریا</small><span>${elev == null ? '—' : fa(elev) + ' متر'}</span></div>
+      <div class="chip"><small>نزدیک‌ترین روستا</small><span>${PL ? placeTxt(lg.v || nearestPlace(lat, lon, 1, 25), 'روستا') : 'osm.js لازم است'}</span></div>
+      <div class="chip"><small>فاصله تا جاده‌ی اصلی</small><span>${RD ? (() => { const r = nearestRoad(lat, lon, 1, 40); return r ? fa(r.d, 1) + ' کیلومتر' : 'بیش از ۴۰ کیلومتر'; })() : 'osm.js لازم است'}</span></div>
+      <div class="chip"><small>هسته‌ی راه شیری</small><span>${core.length ? `${esc(hm(core[0].t))} تا ${esc(hm(core[core.length - 1].t))}` : 'در تاریکی دیده نمی‌شود'}</span></div>
+      <div class="chip"><small>سیینگ (باد ارتفاع ۱۰ کیلومتر)</small><span>${esc(seeing)} · ${fa(jetMax)} km/h</span></div>
+    </div>
+    ${table ? `<div class="scroll"><table class="h"><thead><tr><th>ساعت</th><th>امتیاز</th><th>ابر</th><th>AOD</th><th>ماه</th><th>رطوبت</th><th>باد</th><th>جت</th><th>راه شیری</th></tr></thead><tbody>${table}</tbody></table></div>` : ''}
+    <p class="note">${rows.some(r => r.o.rh > 85 || r.temp - r.dew < 2) ? '<span class="warn">رطوبت بالا یا دما نزدیک نقطه‌ی شبنم: احتمال بخار گرفتن لنز؛ گرم‌کن لنز همراه داشته باش.</span> ' : ''}${lg.r && lg.r.d < 2 ? '<span class="warn">کمتر از ۲ کیلومتر تا آزادراه یا بزرگراه: نور ماشین‌ها در عکس می‌افتد.</span> ' : ''}AOD زیر ۰٫۱ یعنی هوای شفاف و بالای ۰٫۴ یعنی غبار محسوس.</p>`;
+  $$('#spot .ntabs button').forEach(b => b.onclick = () => { spotNight = +b.dataset.n; renderSpot(); });
+  $('#copyLL').onclick = async e => { try { await navigator.clipboard.writeText(ll); e.target.textContent = 'کپی شد'; } catch (x) { e.target.textContent = ll; } };
+}
+
+/* ================= تاریک‌ترین نقاط ================= */
+async function findDark() {
+  const box = $('#darkList');
+  if (!LV) { box.innerHTML = '<p class="warn">برای این کار فایل light.js لازم است.</p>'; return; }
+  const c = pick || map.getCenter(), R = +$('#rad').value, need = $('#needRoad').checked && !!RD, kmLon = 111.32 * Math.cos(c.lat * DEG);
+  const dLat = R / 110.57, dLon = R / kmLon, cand = [], step = Math.max(1, Math.round(R / 70));
+  const H = LM.north - LM.south, Wd = LM.east - LM.west;
+  const i0 = Math.max(0, Math.floor((LM.north - c.lat - dLat) / H * LM.h)), i1 = Math.min(LM.h - 1, Math.ceil((LM.north - c.lat + dLat) / H * LM.h));
+  const j0 = Math.max(0, Math.floor((c.lng - dLon - LM.west) / Wd * LM.w)), j1 = Math.min(LM.w - 1, Math.ceil((c.lng + dLon - LM.west) / Wd * LM.w));
+  for (let i = i0; i <= i1; i += step) for (let j = j0; j <= j1; j += step) {
+    const lat = LM.north - (i + .5) / LM.h * H, lon = LM.west + (j + .5) / LM.w * Wd, dist = km(lat, lon, c.lat, c.lng);
+    if (dist > R) continue;
+    cand.push({lat, lon, v: LV[i * LM.w + j], dist, key: Math.max(LV[i * LM.w + j], -1.5) + dist / R * .35});
+  }
+  cand.sort((a, b) => a.key - b.key);
+  const picks = [];
+  for (const p of cand) {
+    if (picks.length === 5) break;
+    if (!picks.every(q => km(p.lat, p.lon, q.lat, q.lon) > R / 4)) continue;
+    if (need) {
+      p.road = nearestRoad(p.lat, p.lon, 1, 15); if (!p.road) continue;
+      p.lg = localGlare(p.lat, p.lon); if (p.lg.f < .85) continue;
+    }
+    p.vil = nearestPlace(p.lat, p.lon, 1, 30);
+    picks.push(p);
+  }
+  if (!picks.length) { box.innerHTML = '<p class="empty">نقطه‌ای با این شرط‌ها پیدا نشد. شعاع را بیشتر کن یا شرط جاده را بردار.</p>'; return; }
+  box.innerHTML = '<p class="empty">در حال بررسی ارتفاع و ابر امشب…</p>';
+  const la = picks.map(p => p.lat.toFixed(3)).join(','), lo = picks.map(p => p.lon.toFixed(3)).join(',');
+  try {
+    const [e, f] = await Promise.all([fetch(`${EL}?latitude=${la}&longitude=${lo}`).then(r => r.json()),
+      fetch(`${OM}?latitude=${la}&longitude=${lo}&hourly=cloud_cover&forecast_days=2&timeformat=unixtime${TZ}`).then(r => r.json())]);
+    const fs = Array.isArray(f) ? f : [f];
+    picks.forEach((p, k) => {
+      p.elev = e.elevation ? e.elevation[k] : null;
+      const n1 = SunCalc.getTimes(new Date(), p.lat, p.lon), n2 = SunCalc.getTimes(new Date(Date.now() + 864e5), p.lat, p.lon), h = fs[k] && fs[k].hourly;
+      const vals = h ? h.time.map((t, i) => [t * 1000, h.cloud_cover[i]]).filter(([t]) => t >= +n1.night && t <= +n2.nightEnd).map(x => x[1]) : [];
+      p.cloud = vals.length ? vals.reduce((s, x) => s + x, 0) / vals.length : null;
+    });
+  } catch (err) { /* بدون ارتفاع و ابر هم فهرست را نشان بده */ }
+  markLayer.clearLayers();
+  if (pick) L.circleMarker(pick, {radius: 9, color: '#ff5b4f', weight: 3, fillOpacity: .2}).addTo(markLayer);
+  L.circle(c, {radius: R * 1000, color: '#7d9cf0', weight: 1, fill: false, dashArray: '4 6', interactive: false}).addTo(markLayer);
+  picks.forEach((p, k) => L.circleMarker([p.lat, p.lon], {radius: 11, color: '#0a0d16', weight: 2, fillColor: '#62d39a', fillOpacity: 1}).bindTooltip(fa(k + 1), {permanent: true, direction: 'center', className: 'num'}).on('click', () => selectPoint(L.latLng(p.lat, p.lon))).addTo(markLayer));
+  box.innerHTML = '<div class="dl">' + picks.map((p, k) => { const s = sqmOf(p.v); return `<button data-k="${k}"><b>${fa(k + 1)}. SQM ${fa(s, 2)} · بورتل ${fa(bortle(s))}${p.cloud == null ? '' : ' · ابر امشب ' + fa(p.cloud) + '٪'}</b><small>${fa(p.dist)} کیلومتر از مرکز${p.elev == null ? '' : ' · ارتفاع ' + fa(p.elev) + ' متر'}${p.road ? ' · جاده ' + fa(p.road.d, 1) + ' کیلومتر' : ''}${p.vil ? ' · نزدیک ' + esc(p.vil.p[4] || 'روستا') : ''}</small></button>`; }).join('') + '</div><p class="note">فاصله خط مستقیم است؛ راه دسترسی، مجوز و امنیت محل را جداگانه بررسی کن.</p>';
+  $$('#darkList button').forEach(b => b.onclick = () => { const p = picks[+b.dataset.k]; map.setView([p.lat, p.lon], Math.max(map.getZoom(), 10)); selectPoint(L.latLng(p.lat, p.lon)); });
+  map.fitBounds(L.latLng(c).toBounds(R * 2000), {paddingBottomRight: [0, isMobile() ? SNAP()[snap] : 0]});
+}
+
+/* ================= رویدادها ================= */
+function locate() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(p => { const ll = L.latLng(p.coords.latitude, p.coords.longitude); map.setView(ll, 9); selectPoint(ll); },
+    () => { tab('layers'); $('#gridNote').textContent = 'دسترسی به موقعیت داده نشد (روی فایل محلی کار نمی‌کند؛ نسخه‌ی آنلاین لازم است).'; });
+}
+$$('#layerSeg button').forEach(b => b.onclick = () => setLayer(b.dataset.l));
+slider.oninput = drawGrid;
+$('#refresh').onclick = loadGrid;
+$('#findDark').onclick = findDark;
+map.on('click', e => selectPoint(e.latlng));
+map.on('moveend', () => { renderMoonTop(); drawOSM(); });
+addEventListener('resize', () => { map.invalidateSize(); setSnap(snap); });
+renderProfiles();
+renderMoonTop();
+setLayer('score');
+loadOSM();
+loadLight();
+setTimeout(loadGrid, 300);
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
