@@ -198,6 +198,14 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px}
 .bars div.tw{opacity:.35}
 .bars div{cursor:pointer}
 .bars div.sel{outline:2px solid var(--ink);outline-offset:1px;opacity:1}
+.lvstrip{display:flex;gap:3px;height:26px;direction:ltr;margin-top:8px}
+.lvstrip div{flex:1;border-radius:5px;cursor:pointer}
+.lvstrip div.tw,.lvkey i.tw{background-image:repeating-linear-gradient(135deg,rgba(10,13,22,.7) 0 3px,transparent 3px 7px)}
+.lvstrip div.sel{outline:2px solid var(--ink);outline-offset:1px;opacity:1}
+.lvkey{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:6px}
+.lvkey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:4px;vertical-align:-1px}
+.verdict{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:6px}
+.verdict b{font-size:30px;font-weight:800}
 .hrs{display:flex;gap:3px;direction:ltr;font-size:11px;color:var(--mut)}
 .hrs span{flex:1;text-align:center}
 .why{display:grid;gap:6px;margin-top:10px}
@@ -363,6 +371,9 @@ function factors(o) {
 }
 const meter = (pct, col, label, cls = '') => { const w = clamp(pct, 0, 100).toFixed(1); return `<span class="meter ${cls}"><b style="width:${w}%;background-size:${(1e4 / Math.max(w, .5)).toFixed(0)}% 100%"></b><em style="${cls === 'na' ? '' : w >= 35 ? `inset-inline-start:0;width:${w}%` : `inset-inline-start:${w}%`}">${label}</em></span>`; };
 const gradColor = s => { const st = [[0, [255, 91, 79]], [25, [255, 138, 79]], [50, [244, 195, 90]], [72, [199, 216, 90]], [100, [98, 211, 154]]], v = clamp(s, 0, 100); let i = 0; while (i < st.length - 2 && v > st[i + 1][0]) i++; const [a, ca] = st[i], [b, cb] = st[i + 1], f = (v - a) / (b - a); return `rgb(${ca.map((c, j) => Math.round(c + (cb[j] - c) * f)).join(',')})`; };
+// چهار سطح کیفی به‌جای عدد: عالی، خوب، متوسط، بد
+const LEVELS = [[75, 'عالی', '#62d39a'], [50, 'خوب', '#c7d85a'], [25, 'متوسط', '#f4c35a'], [-1, 'بد', '#ff5b4f']];
+const level = s => LEVELS.find(l => s >= l[0]);
 const scoreColor = s => s >= 70 ? '#62d39a' : s >= 45 ? '#c7d85a' : s >= 25 ? '#f4c35a' : s > 0 ? '#ff8a4f' : '#5a6276';
 
 /* ================= نقشه ================= */
@@ -1081,10 +1092,9 @@ function renderSpot() {
   const lv = lightAt(lat, lon), sqm = lv != null ? sqmOf(lv) : null, m = moonInfo(n.base, lat, lon);
   const core = rows.filter(r => r.f.dark && r.o.core > 10), jetMax = rows.length ? Math.max(...rows.map(r => r.o.jet || 0)) : 0;
   const seeing = jetMax < 60 ? 'خوب' : jetMax < 120 ? 'متوسط' : 'ضعیف';
-  const verdict = avg >= 65 ? 'شب خوبی برای عکاسی است' : avg >= 40 ? 'قابل‌قبول، با محدودیت' : avg >= 20 ? 'ضعیف' : 'مناسب نیست';
-  const tabs = [0, 1, 2, 3].map(k => `<button class="btn" data-n="${k}" aria-pressed="${k === TS.day}" style="${k === TS.day ? 'background:var(--red);color:#1a0705;border-color:var(--red);font-weight:700' : ''}">${esc(nightLabel(k))}</button>`).join('');
+  const nv = level(avg), sv = selRow ? level(selRow.f.score) : null;   // فقط سطح کیفی نمایش داده می‌شود، نه عدد
   const hOf = r => { const b = new Date(); b.setHours(0, 0, 0, 0); b.setDate(b.getDate() + TS.day); return Math.round((+r.t - +b) / 36e5); };
-  const bars = rows.map(r => `<div class="${r.f.dark === 1 ? '' : 'tw'}${r === selRow ? ' sel' : ''}" data-h="${hOf(r)}" style="height:${Math.max(2, r.f.score)}%;background:${gradColor(r.f.score)}"><span>${fa(r.f.score)}</span></div>`).join('');
+  const strip = rows.map(r => `<div class="${r.f.dark === 1 ? '' : 'tw'}${r === selRow ? ' sel' : ''}" data-h="${hOf(r)}" title="${esc(hm(r.t))} · ${level(r.f.score)[1]}" style="background-color:${level(r.f.score)[2]}"></div>`).join('');
   const hrs = rows.map((r, i) => `<span>${i % 2 ? '' : r.t.getHours()}</span>`).join('');
   const focus = selRow && selRow.f.dark ? selRow : best;
   const why = focus ? FACT.filter(([k]) => W[k] > 0).map(([k, nm]) => {
@@ -1094,21 +1104,20 @@ function renderSpot() {
     const [pc, worse] = whyFill(k, focus.o, lg);
     return `<div><span>${esc(nm)}<small>${esc(val)}</small></span>${meter(pc, '', esc(whyShort(k, focus.o, lg)), worse ? 'rev' : '')}</div>`;
   }).join('') : '';
-  const table = rows.filter(r => r.f.dark).map(r => `<tr><td>${esc(hm(r.t))}</td><td style="color:${scoreColor(r.f.score)};font-weight:700">${fa(r.f.score)}</td><td>${fa(r.o.total)}٪</td><td>${r.o.aod == null ? '—' : fa(r.o.aod, 2)}</td><td>${r.o.moonAlt > 0 ? fa(r.o.moonAlt) + '°' : 'زیر افق'}</td><td>${fa(r.o.rh)}٪</td><td>${fa(r.o.wind)}</td><td>${fa(r.o.jet || 0)}</td><td>${r.o.core > 0 ? fa(r.o.core) + '°' : '—'}</td></tr>`).join('');
+  const table = rows.filter(r => r.f.dark).map(r => `<tr><td>${esc(hm(r.t))}</td><td style="color:${level(r.f.score)[2]};font-weight:700">${level(r.f.score)[1]}</td><td>${fa(r.o.total)}٪</td><td>${r.o.aod == null ? '—' : fa(r.o.aod, 2)}</td><td>${r.o.moonAlt > 0 ? fa(r.o.moonAlt) + '°' : 'زیر افق'}</td><td>${fa(r.o.rh)}٪</td><td>${fa(r.o.wind)}</td><td>${fa(r.o.jet || 0)}</td><td>${r.o.core > 0 ? fa(r.o.core) + '°' : '—'}</td></tr>`).join('');
   const ll = `${lat.toFixed(5)},${lon.toFixed(5)}`;
   $('#spot').innerHTML = `
     <h2>گزارش نقطه <small style="color:var(--mut);font-weight:400">${fa(lat, 4)}، ${fa(lon, 4)} · ${esc(PROFILES[prof].name)}</small></h2>
-    <div class="ntabs">${tabs}</div>
-    <div class="big"><b style="color:${gradColor(avg)}">${fa(avg)}</b><span>از ۱۰۰ · ${esc(verdict)}</span></div>
-    ${meter(avg, '', fa(avg) + ' از ۱۰۰', 'big')}
-    <div class="scale"><span>۰ · نامناسب</span><span>۲۵ · ضعیف</span><span>۵۰ · متوسط</span><span>۷۵ · خوب</span><span>۱۰۰ · عالی</span></div>
-    <p class="note">${tn ? 'امتیاز کلی = میانگین امتیاز چهار جرم، هر کدام در بهترین ساعت خودش. ' : ''}${best && best.f.score > 0 ? `${tn ? 'بهترین ساعت برای همه با هم' : 'بهترین ساعت'} <b style="color:var(--ink)">${esc(hm(best.t))}</b> با امتیاز ${fa(best.f.score)}` : 'در ساعت‌های تاریک این شب امتیاز مناسبی پیدا نشد.'}</p>
-    <div class="bars">${bars || '<p class="empty">داده‌ای برای این شب نیست</p>'}</div><div class="hrs">${hrs}</div>
-    <p class="note">${selRow ? `ساعت انتخاب‌شده <b style="color:var(--ink)">${esc(hm(selRow.t))}</b>: امتیاز ${fa(selRow.f.score)}${selRow.f.dark ? '' : ' (هنوز به حد تاریکی نرسیده)'} · ` : ''}ستون‌های کم‌رنگ: هنوز تاریک نشده. روی هر ستون بزن تا همان ساعت انتخاب شود.</p>
+    <div class="verdict">${selRow ? `<span>${esc(nightLabel(TS.day))}، ساعت ${esc(hm(selRow.t))}:</span><b style="color:${sv[2]}">${sv[1]}</b>${selRow.f.dark === 1 ? '' : '<span class="note" style="margin:0">(هنوز به حد تاریکی نرسیده)</span>'}` : `<span>${esc(nightLabel(TS.day))}:</span><b style="color:${nv[2]}">${nv[1]}</b>`}</div>
+    <p class="note">${selRow ? `کل این شب: <b style="color:${nv[2]}">${nv[1]}</b> · ` : ''}${best && best.f.score > 0 ? `بهترین ساعت: <b style="color:var(--ink)">${esc(hm(best.t))}</b> (${level(best.f.score)[1]})` : 'در ساعت‌های تاریک این شب شرایط مناسبی پیدا نشد.'} · تصمیم با خودت است؛ جزئیات هر عامل را پایین ببین.</p>
+    ${why ? `<h2 style="margin-top:14px">شرایط ${focus === selRow ? 'ساعت انتخاب‌شده ' + esc(hm(focus.t)) : 'بهترین ساعت ' + esc(hm(focus.t))}</h2><div class="why">${why}</div>` : ''}
+    <h2 style="margin-top:14px">ساعت‌به‌ساعت</h2>
+    <div class="lvstrip">${strip || '<p class="empty">داده‌ای برای این شب نیست</p>'}</div><div class="hrs">${hrs}</div>
+    <div class="lvkey">${LEVELS.map(l => `<span><i style="background:${l[2]}"></i>${l[1]}</span>`).join('')}<span><i class="tw" style="background-color:#8f98b0"></i>هاشورخورده = هنوز تاریک نشده</span></div>
+    <p class="note">روی هر خانه بزن تا همان ساعت انتخاب شود.</p>
     ${tn ? targetChart(n, rows, tn) : ''}
     ${prof === 'deep' ? `<div id="dsoBox">${dsoList(n)}</div>` : ''}
     ${W.shower > 0 ? showerSection(n, rows) : ''}
-    ${why ? `<h2 style="margin-top:14px">چرا این امتیاز؟ (${focus === selRow ? 'ساعت انتخاب‌شده ' + esc(hm(focus.t)) : 'بهترین ساعت ' + esc(hm(focus.t))})</h2><div class="why">${why}</div>` : ''}
     <div class="nav">
       <a class="btn p" href="geo:${ll}?q=${ll}">مسیریابی با اپ گوشی</a>
       <a class="btn" href="https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=%3B${encodeURIComponent(ll)}" target="_blank" rel="noopener">مسیر در OpenStreetMap</a>
@@ -1125,10 +1134,9 @@ function renderSpot() {
       <div class="chip"><small>هسته‌ی راه شیری</small><span>${core.length ? `${esc(hm(core[0].t))} تا ${esc(hm(core[core.length - 1].t))}` : 'در تاریکی دیده نمی‌شود'}</span></div>
       <div class="chip"><small>سیینگ (باد ارتفاع ۱۰ کیلومتر)</small><span>${esc(seeing)} · ${fa(jetMax)} km/h</span></div>
     </div>
-    ${table ? `<div class="scroll"><table class="h"><thead><tr><th>ساعت</th><th>امتیاز</th><th>ابر</th><th>AOD</th><th>ماه</th><th>رطوبت</th><th>باد</th><th>جت</th><th>راه شیری</th></tr></thead><tbody>${table}</tbody></table></div>` : ''}
+    ${table ? `<div class="scroll"><table class="h"><thead><tr><th>ساعت</th><th>وضعیت</th><th>ابر</th><th>AOD</th><th>ماه</th><th>رطوبت</th><th>باد</th><th>جت</th><th>راه شیری</th></tr></thead><tbody>${table}</tbody></table></div>` : ''}
     <p class="note">${rows.some(r => r.o.rh > 85 || r.temp - r.dew < 2) ? '<span class="warn">رطوبت بالا یا دما نزدیک نقطه‌ی شبنم: احتمال بخار گرفتن لنز؛ گرم‌کن لنز همراه داشته باش.</span> ' : ''}${lg.r && lg.r.d < 2 ? '<span class="warn">کمتر از ۲ کیلومتر تا آزادراه یا بزرگراه: نور ماشین‌ها در عکس می‌افتد.</span> ' : ''}AOD زیر ۰٫۱ یعنی هوای شفاف و بالای ۰٫۴ یعنی غبار محسوس.</p>`;
-  $$('#spot .ntabs button').forEach(b => b.onclick = () => setTime(+b.dataset.n, TS.h));
-  $$('#spot .bars div[data-h]').forEach(b => b.onclick = () => setTime(TS.day, +b.dataset.h));
+  $$('#spot .lvstrip div[data-h]').forEach(b => b.onclick = () => setTime(TS.day, +b.dataset.h));
   bindDso();
   $('#copyLL').onclick = async e => { try { await navigator.clipboard.writeText(ll); e.target.textContent = 'کپی شد'; } catch (x) { e.target.textContent = ll; } };
 }
