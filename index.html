@@ -146,6 +146,32 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px}
 
 <style>
 .big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.tg{margin-top:10px}
+.tg svg{width:100%;height:auto;display:block;direction:ltr}
+.tg svg text{fill:var(--mut);font-size:11px;font-family:inherit}
+.tgl{display:grid;gap:6px;margin-top:8px}
+.tgl div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px;background:var(--pan2);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.tgl i{width:12px;height:12px;border-radius:50%;display:block}
+.tgl small{display:block;color:var(--mut);font-size:11.5px}
+.tgl b{font-size:20px;font-weight:800}
+.dcats{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px}
+.dcats button{flex:none;border:1px solid var(--line);background:var(--pan2);color:var(--mut);border-radius:999px;padding:5px 12px;font:inherit;font-size:12.5px;cursor:pointer;min-height:34px}
+.dcats button[aria-pressed="true"]{background:var(--blue);color:#0a0d16;font-weight:700;border-color:transparent}
+.dtools{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.dtools input[type=search]{flex:1;min-width:9em;background:var(--pan2);border:1px solid var(--line);border-radius:10px;color:var(--ink);font:inherit;font-size:13px;padding:7px 10px}
+.dtools label{color:var(--mut);font-size:12.5px;display:flex;gap:5px;align-items:center}
+.dlist{display:grid;gap:6px;margin-top:8px}
+.drow{background:var(--pan2);border:1px solid var(--line);border-radius:12px;padding:7px 9px}
+.drow .top{display:grid;grid-template-columns:minmax(0,1fr) 126px auto;gap:8px;align-items:center;cursor:pointer}
+.drow .nm{font-size:13.5px;font-weight:700;line-height:1.35}
+.drow .nm small{color:var(--mut);font-weight:400;margin-inline-start:4px}
+.drow .meta{color:var(--mut);font-size:11.5px;line-height:1.5}
+.drow .spark{width:126px;height:46px;display:block;direction:ltr}
+.drow .fav{background:none;border:0;color:var(--mut);font-size:20px;cursor:pointer;min-width:32px;min-height:32px}
+.drow .fav[aria-pressed="true"]{color:var(--warn)}
+.drow .big2{margin-top:6px}
+.drow .big2 svg{width:100%;height:auto;display:block;direction:ltr}
+.drow svg text{fill:var(--mut);font-size:11px;font-family:inherit}
 .big b{font-size:46px;line-height:1.05;font-weight:800}
 .chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
 .chip{background:var(--pan2);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
@@ -159,7 +185,9 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px}
 .hrs{display:flex;gap:3px;direction:ltr;font-size:11px;color:var(--mut)}
 .hrs span{flex:1;text-align:center}
 .why{display:grid;gap:6px;margin-top:10px}
-.why div{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:13px}
+.why div{display:grid;grid-template-columns:10em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:13px}
+.why span small{display:block;color:var(--mut);font-size:11.5px;line-height:1.35}
+.why div.na i{background:repeating-linear-gradient(90deg,var(--line) 0 4px,transparent 4px 8px)}
 .why i{display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
 .why i b{display:block;height:100%;border-radius:4px}
 .why em{font-style:normal;text-align:left;color:var(--mut);direction:ltr}
@@ -237,18 +265,19 @@ const isMobile = () => !matchMedia('(min-width:900px)').matches;
 /* ================= پروفایل‌ها ================= */
 const FACT = [
   ['cloud', 'ابر'], ['moon', 'ماه'], ['light', 'آلودگی نوری'], ['local', 'نور محلی (روستا/جاده)'], ['dust', 'گردوغبار'],
-  ['hum', 'رطوبت و شبنم'], ['wind', 'باد سطحی'], ['seeing', 'سیینگ (جت‌استریم)'], ['core', 'هسته‌ی راه شیری']];
+  ['hum', 'رطوبت و شبنم'], ['wind', 'باد سطحی'], ['seeing', 'سیینگ (جت‌استریم)'], ['core', 'هسته‌ی راه شیری'], ['planets', 'اهداف: ماه، مشتری، زحل، مریخ']];
 const PROFILES = {
-  milky: {name: 'راه شیری و منظره', desc: 'لنز واید روی سه‌پایه؛ تاریکی آسمان و ماه مهم‌ترین‌اند', sun: -18, w: {cloud: 1, moon: 1.3, light: 1.3, local: 1, dust: .8, hum: .8, wind: .5, seeing: 0, core: .6}},
-  deep: {name: 'اجرام عمیق (سحابی، کهکشان)', desc: 'نوردهی طولانی با ردیاب؛ ماه، غبار و باد سخت‌گیرانه‌تر', sun: -18, w: {cloud: 1.3, moon: 1.6, light: 1.4, local: .7, dust: 1.2, hum: 1, wind: 1, seeing: .5, core: 0}},
-  planet: {name: 'سیاره‌ای و ماه', desc: 'آلودگی نوری و ماه مهم نیست؛ سیینگ تعیین‌کننده است', sun: -6, w: {cloud: 1, moon: 0, light: .1, local: 0, dust: .4, hum: .5, wind: .8, seeing: 1.6, core: 0}},
-  meteor: {name: 'بارش شهابی', desc: 'چشم و لنز خیلی واید؛ میدان دید باز و آسمان تاریک', sun: -15, w: {cloud: 1, moon: 1.4, light: 1.2, local: 1, dust: .6, hum: .6, wind: .3, seeing: 0, core: 0}},
+  milky: {name: 'راه شیری و منظره', desc: 'لنز واید روی سه‌پایه؛ تاریکی آسمان و ماه مهم‌ترین‌اند', sun: -18, w: {cloud: 1, moon: 1.3, light: 1.3, local: 1, dust: .8, hum: .8, wind: .5, seeing: 0, core: 1.2, planets: 0}},
+  deep: {name: 'اجرام عمیق (سحابی، کهکشان)', desc: 'نوردهی طولانی با ردیاب؛ ماه، غبار و باد سخت‌گیرانه‌تر', sun: -18, w: {cloud: 1.3, moon: 1.6, light: 1.4, local: .7, dust: 1.2, hum: 1, wind: 1, seeing: .5, core: 0, planets: 0}},
+  planet: {name: 'سیاره‌ای و ماه', desc: 'ماه، مشتری، زحل و مریخ هر کدام ۲۵٪؛ هر چه بالاتر از افق، بهتر. سیینگ تعیین‌کننده است', sun: -6, w: {cloud: 1, moon: 0, light: .1, local: 0, dust: .4, hum: .5, wind: .8, seeing: 1.6, core: 0, planets: 1}},
+  meteor: {name: 'بارش شهابی', desc: 'چشم و لنز خیلی واید؛ میدان دید باز و آسمان تاریک', sun: -15, w: {cloud: 1, moon: 1.4, light: 1.2, local: 1, dust: .6, hum: .6, wind: .3, seeing: 0, core: 0, planets: 0}},
   custom: {name: 'سفارشی', desc: 'وزن‌های خودت', sun: -18, w: null}
 };
 let prof = store.get('prof', 'milky');
 let W = store.get('weights', null) || {...PROFILES[prof === 'custom' ? 'milky' : prof].w};
 let SUN = store.get('sun', PROFILES[prof].sun);
 if (prof !== 'custom') { W = {...PROFILES[prof].w}; SUN = PROFILES[prof].sun; }
+for (const [k] of FACT) if (W[k] == null) W[k] = 0;   // وزن‌های ذخیره‌شده‌ی قدیمی عامل جدید را ندارند
 
 function renderProfiles() {
   $('#pgrid').innerHTML = Object.entries(PROFILES).map(([k, p]) => `<button data-p="${k}" aria-pressed="${k === prof}"><b>${esc(p.name)}</b><small>${esc(p.desc)}</small></button>`).join('');
@@ -274,6 +303,7 @@ function saveProf() {
 $('#sunLim').onchange = e => { SUN = +e.target.value; prof = 'custom'; saveProf(); };
 
 /* ================= عامل‌ها و امتیاز ================= */
+const TARGETS = [['moon', 'ماه', '#e9edf6'], ['jupiter', 'مشتری', '#f6a04d'], ['saturn', 'زحل', '#7d9cf0'], ['mars', 'مریخ', '#ff5b4f']];
 function factors(o) {
   // o: {low,mid,high,total,aod,dust,sqm,moonAlt,moonFrac,sunAlt,rh,wind,jet,core,local}
   const f = {};
@@ -286,11 +316,17 @@ function factors(o) {
   f.hum = o.rh == null ? 1 : o.rh < 80 ? 1 : clamp(1 - (o.rh - 80) / 15 * .4, .6, 1);
   f.wind = o.wind == null ? 1 : o.wind < 20 ? 1 : clamp(1 - (o.wind - 20) / 20 * .4, .6, 1);
   f.seeing = o.jet == null ? 1 : o.jet < 60 ? 1 : clamp(1 - (o.jet - 60) / 100 * .6, .4, 1);
-  f.core = o.core == null ? 1 : o.core > 10 ? 1 : .7;
+  // راه شیری: نسبت به بیشترین ارتفاعی که هسته در این عرض جغرافیایی می‌گیرد (در ایران حدود ۲۰ تا ۳۵ درجه)
+  f.core = o.core == null ? 1 : o.core <= 0 ? .3 : .3 + .7 * clamp(Math.sin(o.core * DEG) / Math.sin(clamp(90 - Math.abs((o.lat ?? 33) + 29.008), 5, 90) * DEG), 0, 1);
+  // سیاره‌ای: ماه، مشتری، زحل، مریخ هر کدام ۲۵٪. هر جرم نسبت به بیشترین ارتفاعی که همان شب در همان نقطه می‌گیرد
+  // (لحظه‌ی عبور از نصف‌النهار = ۱۰۰٪، لب افق = ۰)
+  f.planets = o.tg == null ? 1 : Math.max(.03, .25 * TARGETS.reduce((a, [k]) => a + o.tg.rel[k], 0));
   f.dark = o.sunAlt < SUN ? 1 : o.sunAlt < SUN + 6 ? .5 : 0;
   let s = 100 * f.dark;
-  for (const [k] of FACT) s *= Math.pow(f[k], W[k]);
-  f.score = Math.round(s);
+  for (const [k] of FACT) if (k !== 'planets') s *= Math.pow(f[k], W[k] || 0);
+  f.base = s;                                            // امتیاز شرایط آسمان بدون در نظر گرفتن اهداف
+  f.score = Math.round(s * Math.pow(f.planets, W.planets || 0));
+  if (o.tg && W.planets > 0) { f.obj = {}; for (const [k] of TARGETS) f.obj[k] = Math.round(s * o.tg.rel[k]); }
   return f;
 }
 const scoreColor = s => s >= 70 ? '#62d39a' : s >= 45 ? '#c7d85a' : s >= 25 ? '#f4c35a' : s > 0 ? '#ff8a4f' : '#5a6276';
@@ -497,6 +533,69 @@ function coreAlt(date, lat, lon) {
   const ha = (gmst + lon - 266.417) * DEG, de = -29.008 * DEG, ph = lat * DEG;
   return Math.asin(Math.sin(ph) * Math.sin(de) + Math.cos(ph) * Math.cos(de) * Math.cos(ha)) / DEG;
 }
+// موقعیت تقریبی سیارات (عناصر مداری JPL/Standish، دقت چند دقیقه‌ی قوسی) -> ارتفاع از افق
+const PLAN_EL = {
+  mars:    [1.52371034, .00001847, .09339410, .00007882, 1.84969142, -.00813131, -4.55343205, 19140.30268499, -23.94362959, .44441088, 49.55953891, -.29257343],
+  jupiter: [5.20288700, -.00011607, .04838624, -.00013253, 1.30439695, -.00183714, 34.39644051, 3034.74612775, 14.72847983, .21252668, 100.47390909, .20469106],
+  saturn:  [9.53667594, -.00125060, .05386179, -.00050991, 2.48599187, .00193609, 49.95424423, 1222.49362201, 92.59887831, -.41897216, 113.66242448, -.28867794],
+  earth:   [1.00000261, .00000562, .01671123, -.00004392, -.00001531, -.01294668, 100.46457166, 35999.37244981, 102.93768193, .32327364, 0, 0]
+};
+function helio(el, T) {
+  const D = Math.PI / 180, a = el[0] + el[1] * T, e = el[2] + el[3] * T, I = (el[4] + el[5] * T) * D,
+    L = el[6] + el[7] * T, wb = el[8] + el[9] * T, Om = (el[10] + el[11] * T) * D, w = wb * D - Om;
+  let M = ((L - wb) % 360 + 540) % 360 - 180; M *= D;
+  let E = M + e * Math.sin(M);
+  for (let i = 0; i < 6; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+  const xp = a * (Math.cos(E) - e), yp = a * Math.sqrt(1 - e * e) * Math.sin(E);
+  const cw = Math.cos(w), sw = Math.sin(w), cO = Math.cos(Om), sO = Math.sin(Om), cI = Math.cos(I), sI = Math.sin(I);
+  return [(cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp,
+          (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp,
+          (sw * sI) * xp + (cw * sI) * yp];
+}
+// RA/Dec (درجه) هر سیاره؛ مستقل از مکان، پس برای هر ساعت یک بار حساب و کش می‌شود
+const PLAN_CACHE = new Map();
+function planetRaDec(date) {
+  const key = Math.round(+date / 6e5);
+  if (PLAN_CACHE.has(key)) return PLAN_CACHE.get(key);
+  const D = Math.PI / 180, T = (+date / 864e5 + 2440587.5 - 2451545) / 36525, ep = 23.43928 * D, E = helio(PLAN_EL.earth, T), out = {};
+  for (const k of ['mars', 'jupiter', 'saturn']) {
+    const P = helio(PLAN_EL[k], T), x = P[0] - E[0], y = P[1] - E[1], z = P[2] - E[2];
+    const xe = x, ye = y * Math.cos(ep) - z * Math.sin(ep), ze = y * Math.sin(ep) + z * Math.cos(ep);
+    out[k] = [Math.atan2(ye, xe) / D, Math.atan2(ze, Math.hypot(xe, ye)) / D];
+  }
+  if (PLAN_CACHE.size > 3000) PLAN_CACHE.clear();
+  PLAN_CACHE.set(key, out);
+  return out;
+}
+function raDecAlt(date, lat, lon, ra, de) {
+  const D = Math.PI / 180, jd = +date / 864e5 + 2440587.5, gmst = (280.46061837 + 360.98564736629 * (jd - 2451545)) % 360;
+  const ha = (gmst + lon - ra) * D, d = de * D, ph = lat * D;
+  return Math.asin(Math.sin(ph) * Math.sin(d) + Math.cos(ph) * Math.cos(d) * Math.cos(ha)) / D;
+}
+function planetAlts(date, lat, lon) {
+  const p = planetRaDec(date), o = {};
+  for (const k in p) o[k] = raDecAlt(date, lat, lon, p[k][0], p[k][1]);
+  return o;
+}
+// میل ماه (مدل ساده‌ی SunCalc) برای محاسبه‌ی ارتفاع اوج
+function moonDec(date) {
+  const D = Math.PI / 180, d = +date / 864e5 + 2440587.5 - 2451545, e = 23.4397 * D;
+  const L = (218.316 + 13.176396 * d) * D, M = (134.963 + 13.064993 * d) * D, F = (93.272 + 13.229350 * d) * D;
+  const l = L + 6.289 * D * Math.sin(M), b = 5.128 * D * Math.sin(F);
+  return Math.asin(Math.sin(b) * Math.cos(e) + Math.cos(b) * Math.sin(e) * Math.sin(l)) / D;
+}
+// برای هر جرم: ارتفاع فعلی، ارتفاع اوج (عبور از نصف‌النهار در این عرض) و امتیاز نسبی ۰ تا ۱
+function targetsAt(date, lat, lon) {
+  const rd = planetRaDec(date), pa = planetAlts(date, lat, lon);
+  const alt = {moon: SunCalc.getMoonPosition(date, lat, lon).altitude / DEG, jupiter: pa.jupiter, saturn: pa.saturn, mars: pa.mars};
+  const dec = {moon: moonDec(date), jupiter: rd.jupiter[1], saturn: rd.saturn[1], mars: rd.mars[1]};
+  const max = {}, rel = {};
+  for (const [k] of TARGETS) {
+    max[k] = 90 - Math.abs(lat - dec[k]);
+    rel[k] = alt[k] <= 0 || max[k] <= 0 ? 0 : clamp(Math.sin(alt[k] * DEG) / Math.sin(max[k] * DEG), 0, 1);
+  }
+  return {alt, max, rel};
+}
 function renderMoonTop() {
   const c = map.getCenter(), now = new Date(), m = moonInfo(now, c.lat, c.lng), nn = nextNewMoon(now);
   $('#moonTop').innerHTML = moonSvg(m.phase) + `<span>${esc(m.name)} ${fa(m.frac * 100)}٪</span>${nn ? '<span class="nn">· ماه نو: ' + esc(nn.toLocaleDateString('fa-IR', {day: 'numeric', month: 'long'})) + '</span>' : ''}`;
@@ -551,7 +650,8 @@ function cellValues(c, t) {
   const lv = lightAt(c.lat, c.lon); if (lv != null) o.sqm = sqmOf(lv);
   const d = new Date(t);
   o.moonAlt = SunCalc.getMoonPosition(d, c.lat, c.lon).altitude / DEG; o.moonFrac = SunCalc.getMoonIllumination(d).fraction;
-  o.sunAlt = SunCalc.getPosition(d, c.lat, c.lon).altitude / DEG; o.core = coreAlt(d, c.lat, c.lon);
+  o.sunAlt = SunCalc.getPosition(d, c.lat, c.lon).altitude / DEG; o.core = coreAlt(d, c.lat, c.lon); o.lat = c.lat;
+  if (W.planets > 0) o.tg = targetsAt(d, c.lat, c.lon);
   return o;
 }
 const cloudCol = v => `rgba(235,240,255,${(v / 100 * .75).toFixed(2)})`;
@@ -651,17 +751,170 @@ function hourRows(n, lg) {
     const o = {total: f.cloud_cover[k], low: f.cloud_cover_low[k], mid: f.cloud_cover_mid[k], high: f.cloud_cover_high[k], rh: f.relative_humidity_2m[k], wind: f.wind_speed_10m[k], jet: f.wind_speed_250hPa[k],
       aod: ka >= 0 ? a.aerosol_optical_depth[ka] : null, dust: ka >= 0 ? a.dust[ka] : null, sqm, local: lg.f,
       moonAlt: SunCalc.getMoonPosition(d, lat, lon).altitude / DEG, moonFrac: SunCalc.getMoonIllumination(d).fraction,
-      sunAlt: SunCalc.getPosition(d, lat, lon).altitude / DEG, core: coreAlt(d, lat, lon)};
+      sunAlt: SunCalc.getPosition(d, lat, lon).altitude / DEG, core: coreAlt(d, lat, lon), lat, tg: targetsAt(d, lat, lon)};
     rows.push({t: d, o, f: factors(o), temp: f.temperature_2m[k], dew: f.dew_point_2m[k]});
   }
   return rows;
 }
+// امتیاز شبانه‌ی هر جرم: بهترین امتیاز ساعتی آن جرم در ساعت‌های تاریک (۰ تا ۱۰۰)
+function targetNight(rows) {
+  const dk = rows.filter(r => r.f.dark === 1 && r.f.obj), out = {};
+  for (const [k] of TARGETS) {
+    const best = dk.reduce((m, r) => !m || r.f.obj[k] > m.f.obj[k] ? r : m, null);
+    out[k] = best && best.f.obj[k] > 0 ? {score: best.f.obj[k], t: best.t} : {score: 0, t: null};
+  }
+  out.total = Math.round(TARGETS.reduce((a, [k]) => a + out[k].score, 0) / TARGETS.length);
+  return out;
+}
+// نمودار ارتفاع چهار جرم از غروب تا طلوع خورشید + امتیاز تکی هر کدام
+function targetChart(n, rows, tn) {
+  const {lat, lon} = spotData, t0 = +n.sunset, t1 = +n.sunrise, step = 6e5, X0 = 34, X1 = 592, Y0 = 8, Y1 = 178;
+  const x = t => X0 + (t - t0) / (t1 - t0) * (X1 - X0), y = a => Y1 - clamp(a, 0, 90) / 90 * (Y1 - Y0);
+  const smp = [];
+  for (let t = t0; t <= t1; t += step) { const d = new Date(t); smp.push({t, tg: targetsAt(d, lat, lon), sun: SunCalc.getPosition(d, lat, lon).altitude / DEG}); }
+  let g = '';
+  // پس‌زمینه: ساعت‌هایی که هنوز به حد تاریکی پروفایل نرسیده
+  for (let i = 1; i < smp.length; i++) if (smp[i].sun >= SUN) g += `<rect x="${x(smp[i - 1].t).toFixed(1)}" y="${Y0}" width="${(x(smp[i].t) - x(smp[i - 1].t) + .5).toFixed(1)}" height="${Y1 - Y0}" fill="#ffffff" opacity=".05"/>`;
+  for (const a of [0, 30, 60, 90]) g += `<line x1="${X0}" x2="${X1}" y1="${y(a)}" y2="${y(a)}" stroke="#242b3f" ${a ? 'stroke-dasharray="3 4"' : ''}/><text x="${X0 - 5}" y="${y(a) + 4}" text-anchor="end">${fa(a)}°</text>`;
+  for (let h = Math.ceil(t0 / 36e5) * 36e5; h <= t1; h += 36e5) { const d = new Date(h); if (d.getHours() % 2) continue; g += `<text x="${x(h).toFixed(1)}" y="${Y1 + 15}" text-anchor="middle">${fa(d.getHours())}</text>`; }
+  for (const [k, , col] of TARGETS) {
+    let seg = [], path = '';
+    for (const p of smp) { if (p.tg.alt[k] > 0) seg.push(`${x(p.t).toFixed(1)},${y(p.tg.alt[k]).toFixed(1)}`); else if (seg.length) { path += seg.length > 1 ? `<polyline points="${seg.join(' ')}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>` : ''; seg = []; } }
+    if (seg.length > 1) path += `<polyline points="${seg.join(' ')}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>`;
+    const b = tn[k]; if (b.t) path += `<circle cx="${x(+b.t).toFixed(1)}" cy="${y(rows.find(r => +r.t === +b.t).o.tg.alt[k]).toFixed(1)}" r="4" fill="${col}"/>`;
+    g += path;
+  }
+  const legend = TARGETS.map(([k, nm, col]) => {
+    const up = smp.filter(p => p.tg.alt[k] > 0), b = tn[k], mx = smp[0].tg.max[k];
+    const when = up.length ? (up.length === smp.length ? 'تمام شب بالای افق' : `بالای افق ${esc(hm(new Date(up[0].t)))} تا ${esc(hm(new Date(up[up.length - 1].t)))}`) : 'امشب زیر افق';
+    const peak = up.length ? ` · اوج امشب ${fa(Math.max(...up.map(p => p.tg.alt[k])))}° (حداکثر ممکن ${fa(Math.max(0, mx))}°)` : '';
+    return `<div><i style="background:${col}"></i><span>${nm}<small>${when}${peak}${b.t ? ' · بهترین ساعت ' + esc(hm(b.t)) : ''}</small></span><b style="color:${scoreColor(b.score)}">${fa(b.score)}</b></div>`;
+  }).join('');
+  return `<h2 style="margin-top:14px">ماه و سیارات امشب</h2>
+    <div class="tg"><svg viewBox="0 0 600 200" role="img" aria-label="ارتفاع ماه، مشتری، زحل و مریخ در طول شب">${g}</svg></div>
+    <p class="note">ارتفاع از افق در طول شب؛ نقطه = بهترین ساعت هر جرم. نوار روشن‌تر = هنوز به حد تاریکی نرسیده.</p>
+    <div class="tgl">${legend}</div>
+    <p class="note">امتیاز هر جرم (۰ تا ۱۰۰) = شرایط آسمان × ارتفاع آن جرم نسبت به بیشترین ارتفاع ممکنش در همین نقطه. امتیاز کلی میانگین چهار جرم است (هر کدام ۲۵٪).</p>`;
+}
+/* ---------- فهرست اجرام عمیق (به سبک ASIAIR): هر جرم با نمودار ارتفاع خودش، بدون امتیاز ---------- */
+// [شناسه، نام، RA درجه، Dec درجه، نوع g=کهکشان n=سحابی c=خوشه p=سحابی سیاره‌نما، قدر، اندازه (دقیقه‌ی قوسی)] — داده: OpenNGC
+const DSO = [["M1","سحابی خرچنگ",83.633,22.014,"n",8.4,8],["M2","",323.363,-0.823,"c",6.25,8],["M3","",205.547,28.375,"c",6.39,16],["M4","",245.897,-26.526,"c",5.4,28],["M5","",229.641,2.083,"c",5.95,15],["M6","Butterfly Cluster",265.086,-32.254,"c",4.2,16],["M7","Ptolemy's Cluster",268.463,-34.793,"c",3.3,22],["M8","سحابی مرداب",270.922,-24.38,"n",5.8,45],["M9","",259.799,-18.516,"c",8.42,7],["M10","",254.287,-4.099,"c",4.98,9],["M11","خوشه‌ی مرغابی وحشی",282.775,-6.27,"c",5.8,9],["M12","",251.811,-1.948,"c",6.07,11],["M13","خوشه‌ی بزرگ هرکول",250.423,36.461,"c",5.8,16],["M14","",264.401,-3.246,"c",5.73,10],["M15","",322.493,12.167,"c",6.3,11],["M16","سحابی عقاب",274.701,-13.807,"n",6.0,120],["M17","سحابی امگا",275.196,-16.172,"n",7.0,13],["M18","",274.994,-17.102,"c",6.9,6],["M19","",255.657,-26.268,"c",5.57,8],["M20","سحابی سه‌تکه",270.675,-22.972,"n",8.5,28],["M21","",271.056,-22.49,"c",5.9,6],["M22","خوشه‌ی کروی قوس",279.101,-23.903,"c",6.17,13],["M23","",269.27,-18.985,"c",5.5,17],["M24","ابر ستاره‌ای کوچک قوس",274.234,-18.515,"c",4.5,120],["M25","",277.945,-19.115,"c",4.6,14],["M26","",281.328,-9.384,"c",8.87,6],["M27","سحابی دمبل",299.902,22.721,"p",7.4,7],["M28","",276.137,-24.87,"c",6.9,5],["M29","",305.991,38.508,"c",6.6,4],["M30","",325.092,-23.179,"c",7.1,9],["M31","کهکشان آندرومدا",10.685,41.269,"g",3.44,178],["M32","",10.674,40.865,"g",8.13,8],["M33","کهکشان سه‌گوش",23.462,30.66,"g",5.79,62],["M34","",40.531,42.746,"c",5.2,22],["M35","خوشه‌ی جوزا",92.271,24.339,"c",5.1,24],["M36","",84.074,34.141,"c",6.0,7],["M37","",88.076,32.553,"c",5.6,11],["M38","",82.177,35.855,"c",6.4,10],["M39","",322.951,48.438,"c",4.6,20],["M40","",185.567,58.084,"c",8.0,null],["M41","",101.5,-20.754,"c",4.5,12],["M42","سحابی بزرگ شکارچی",83.819,-5.39,"n",4.0,90],["M43","سحابی دِ مَیران",83.881,-5.267,"n",9.0,20],["M44","خوشه‌ی کندو",130.092,19.672,"c",3.1,109],["M45","خوشه‌ی پروین",56.869,24.105,"c",1.2,150],["M46","",115.445,-14.81,"c",6.1,21],["M47","",114.146,-14.483,"c",4.4,20],["M48","",123.43,-5.75,"c",5.8,28],["M49","",187.445,8.0,"g",8.28,10],["M50","",105.669,-8.364,"c",5.9,14],["M51","کهکشان گرداب",202.47,47.195,"g",8.36,14],["M52","",351.202,61.593,"c",6.9,10],["M53","",198.23,18.169,"c",7.79,9],["M54","",283.764,-30.478,"c",7.7,5],["M55","",294.998,-30.962,"c",6.49,12],["M56","",289.148,30.184,"c",8.4,6],["M57","سحابی حلقه",283.396,33.029,"p",8.8,1],["M58","",189.431,11.818,"g",10.3,5],["M59","",190.509,11.647,"g",9.56,5],["M60","",190.917,11.553,"g",8.79,7],["M61","",185.479,4.474,"g",10.25,7],["M62","",255.302,-30.112,"c",7.39,8],["M63","کهکشان گل آفتابگردان",198.956,42.029,"g",8.61,12],["M64","کهکشان چشم سیاه",194.182,21.683,"g",8.52,11],["M65","سه‌تایی شیر (M65)",169.733,13.092,"g",9.32,8],["M66","سه‌تایی شیر (M66)",170.062,12.992,"g",8.92,10],["M67","",132.834,11.812,"c",6.9,33],["M68","",189.867,-26.743,"c",7.96,7],["M69","",277.847,-32.348,"c",8.31,6],["M70","",280.803,-32.292,"c",9.06,7],["M71","",298.442,18.778,"c",6.1,7],["M72","",313.366,-12.537,"c",8.96,4],["M73","",314.733,-12.636,"c",8.9,null],["M74","",24.174,15.784,"g",9.31,10],["M75","",301.52,-21.922,"c",8.26,4],["M76","دمبل کوچک",25.582,51.575,"p",10.1,1],["M77","",40.67,-0.013,"g",9.29,6],["M78","سحابی بازتابی M78",86.691,0.079,"n",8.0,4],["M79","",81.044,-24.524,"c",8.16,7],["M80","",244.26,-22.975,"c",7.3,6],["M81","کهکشان بُده",148.888,69.065,"g",6.92,22],["M82","کهکشان سیگار",148.97,69.679,"g",8.3,11],["M83","فرفره‌ی جنوبی",204.254,-29.865,"g",7.21,14],["M84","",186.266,12.887,"g",9.79,7],["M85","",186.35,18.192,"g",9.05,7],["M86","",186.549,12.946,"g",8.86,12],["M87","کهکشان سنبله A",187.706,12.391,"g",9.0,7],["M88","",187.997,14.42,"g",10.33,9],["M89","",188.916,12.556,"g",10.08,8],["M90","",189.207,13.163,"g",9.54,9],["M91","",188.86,14.496,"g",10.96,6],["M92","",259.28,43.137,"c",6.52,14],["M93","",116.122,-23.853,"c",6.2,15],["M94","",192.721,41.12,"g",8.24,8],["M95","",160.99,11.704,"g",9.77,7],["M96","",161.691,11.82,"g",9.21,8],["M97","سحابی جغد",168.699,55.019,"p",9.9,4],["M98","",183.451,14.9,"g",10.84,11],["M99","Coma Pinwheel",184.707,14.417,"g",9.84,5],["M100","",185.728,15.822,"g",9.47,6],["M101","کهکشان فرفره",210.802,54.349,"g",7.9,24],["M102","Spindle Galaxy",226.623,55.763,"g",9.9,6],["M103","",23.341,60.658,"c",7.4,4],["M104","کهکشان کلاه مکزیکی",189.998,-11.623,"g",8.59,8],["M105","",161.957,12.582,"g",9.27,5],["M106","",184.74,47.304,"g",9.29,17],["M107","",248.133,-13.054,"c",8.85,8],["M108","",167.879,55.674,"g",10.05,4],["M109","",179.4,53.375,"g",9.88,8],["M110","همدم آندرومدا",10.092,41.685,"g",8.15,16],["NGC7000","سحابی آمریکای شمالی",314.821,44.529,"n",4.0,120],["IC434","سحابی سر اسب",85.254,-2.454,"n",11.0,90],["NGC2237","سحابی گل سرخ",97.728,5.049,"n",null,80],["NGC6960","سحابی پرده‌ی غربی",311.492,30.595,"n",7.0,210],["IC1805","سحابی قلب",38.173,61.457,"n",6.5,60],["NGC869","خوشه‌ی دوگانه‌ی برساوش",34.744,57.117,"c",3.7,14],["NGC253","کهکشان مجسمه‌ساز",11.888,-25.288,"g",11.11,27],["NGC2244","خوشه‌ی گل سرخ",97.982,4.943,"n",4.8,9],["IC1396","سحابی خرطوم فیل",324.74,57.489,"n",null,14],["NGC7293","سحابی مارپیچ",337.411,-20.837,"p",7.3,16],["NGC6888","سحابی هلال",303.027,38.355,"n",7.44,20],["IC5070","سحابی پلیکان",312.753,44.402,"n",8.0,60],["NGC281","سحابی پک‌من",13.247,56.622,"n",null,35],["IC1848","سحابی روح",42.794,60.402,"n",6.5,40],["NGC7635","سحابی حباب",350.19,61.212,"n",11.0,15],["NGC2264","خوشه‌ی درخت کریسمس و مخروط",100.243,9.895,"n",3.9,11],["NGC1499","سحابی کالیفرنیا",60.81,36.367,"n",5.0,160],["IC2177","سحابی مرغ دریایی",106.154,-10.471,"n",null,20],["NGC6992","سحابی پرده‌ی شرقی",314.079,31.743,"n",7.0,60],["NGC891","کهکشان لبه‌نما",35.639,42.349,"g",10.01,13],["NGC4565","کهکشان سوزنی",189.087,25.988,"g",10.86,17],["NGC2403","",114.214,65.603,"g",8.43,20],["NGC5128","کهکشان قنطورس A",201.365,-43.019,"g",7.22,26],["IC405","سحابی ستاره‌ی شعله‌ور",79.123,34.356,"n",10.0,50],["IC410","سحابی بچه‌قورباغه‌ها",80.675,33.367,"n",null,40],["NGC6543","سحابی چشم گربه",269.639,66.633,"p",9.01,1],["NGC3628","کهکشان همبرگری",170.071,13.59,"g",9.45,11],["NGC4631","کهکشان نهنگ",190.533,32.542,"g",9.24,14],["NGC6946","کهکشان آتش‌بازی",308.718,60.154,"g",9.05,11],["NGC7331","",339.267,34.416,"g",9.41,9]];
+// صورت‌های فلکی: [نام لاتین، نام فارسی، RA مرکز، Dec مرکز، 'k'، —، مساحت درجه‌ی مربع] — مرکز از مرزهای رسمی IAU
+const CONST = [["Andromeda","زن به زنجیر بسته (آندرومدا)",10.1,40.48,"k",null,722],["Antlia","تلمبه",152.0,-34.02,"k",null,239],["Apus","مرغ بهشتی",243.88,-76.03,"k",null,206],["Aquila","عقاب",294.73,2.11,"k",null,652],["Aquarius","دلو (آبریز)",336.0,-10.46,"k",null,979],["Ara","مجمره",260.05,-54.25,"k",null,237],["Aries","حمل (قوچ)",39.88,20.09,"k",null,441],["Auriga","ممسک‌الاعنه (ارابه‌ران)",89.11,41.09,"k",null,658],["Bootes","عوا (گاوران)",218.91,29.32,"k",null,907],["Canis Major","کلب اکبر (سگ بزرگ)",102.45,-21.95,"k",null,380],["Canis Minor","کلب اصغر (سگ کوچک)",114.45,5.92,"k",null,183],["Canes Venatici","سگان شکاری",197.39,40.36,"k",null,465],["Caelum","قلم حکاکی",71.31,-38.04,"k",null,125],["Camelopardalis","زرافه",85.32,70.79,"k",null,757],["Capricornus","جدی (بز)",315.36,-18.74,"k",null,414],["Carina","شاه‌تخته (کارینا)",131.63,-63.06,"k",null,495],["Cassiopeia","ذات‌الکرسی",15.33,62.56,"k",null,598],["Centaurus","قنطورس",196.49,-46.1,"k",null,1060],["Cepheus","قیفاووس",334.84,72.1,"k",null,587],["Cetus","قیطس (نهنگ)",24.42,-8.99,"k",null,1231],["Chamaeleon","آفتاب‌پرست",160.25,-80.13,"k",null,131],["Circinus","پرگار",222.27,-63.22,"k",null,93],["Cancer","سرطان (خرچنگ)",130.25,19.28,"k",null,506],["Columba","کبوتر",86.83,-35.62,"k",null,270],["Coma Berenices","گیسوی برنیکه",191.3,22.37,"k",null,386],["Corona Australis","اکلیل جنوبی",279.71,-41.2,"k",null,128],["Corona Borealis","اکلیل شمالی",238.27,32.17,"k",null,179],["Crater","باطیه (جام)",171.11,-15.7,"k",null,282],["Crux","صلیب جنوبی",186.73,-60.07,"k",null,69],["Corvus","غراب (کلاغ)",186.37,-18.14,"k",null,184],["Cygnus","ماکیان (دجاجه)",309.27,43.09,"k",null,804],["Delphinus","دلفین",310.2,12.19,"k",null,189],["Dorado","ماهی زرین",75.48,-61.34,"k",null,179],["Draco","اژدها (تنین)",254.36,68.16,"k",null,1083],["Equuleus","کره‌اسب",318.03,7.47,"k",null,72],["Eridanus","نهر (اریدانوس)",57.01,-21.03,"k",null,1138],["Fornax","کوره",41.52,-31.53,"k",null,397],["Gemini","جوزا (دوپیکر)",107.3,23.43,"k",null,515],["Grus","کلنگ",337.86,-45.24,"k",null,365],["Hercules","جاثی (هرکول)",259.46,28.6,"k",null,1225],["Horologium","ساعت",49.54,-53.3,"k",null,249],["Hydra","شجاع (مار باریک)",156.56,-18.96,"k",null,1303],["Hydrus","مار آبی",35.67,-71.58,"k",null,243],["Indus","سرخ‌پوست",322.23,-58.49,"k",null,294],["Leo Minor","شیر کوچک",155.42,33.51,"k",null,232],["Lacerta","سوسمار",337.41,45.11,"k",null,201],["Leo","اسد (شیر)",160.54,15.07,"k",null,947],["Lepus","ارنب (خرگوش)",83.62,-19.08,"k",null,291],["Libra","میزان (ترازو)",228.37,-15.25,"k",null,538],["Lupus","گرگ",229.72,-42.41,"k",null,334],["Lynx","سیاه‌گوش",121.32,46.77,"k",null,545],["Lyra","شلیاق (چنگ)",282.69,36.63,"k",null,286],["Mensa","کوه میز",82.2,-77.51,"k",null,153],["Microscopium","ریزبین",314.47,-36.01,"k",null,209],["Monoceros","تک‌شاخ",105.28,-2.71,"k",null,482],["Musca","مگس",188.58,-70.07,"k",null,139],["Norma","گونیا",241.19,-51.61,"k",null,165],["Octans","هشتک",318.79,-84.52,"k",null,291],["Ophiuchus","حوا (مارافسای)",259.57,-5.24,"k",null,948],["Orion","جبار (شکارچی)",83.89,5.17,"k",null,594],["Pavo","طاووس",293.54,-65.61,"k",null,378],["Pegasus","فرس اعظم (اسب بالدار)",340.43,19.49,"k",null,1121],["Perseus","برساوش",53.12,44.45,"k",null,615],["Phoenix","ققنوس",11.73,-47.83,"k",null,469],["Pictor","سه‌پایه‌ی نقاش",83.62,-52.5,"k",null,246],["Piscis Austrinus","ماهی جنوبی",334.28,-30.71,"k",null,246],["Pisces","حوت (ماهی‌ها)",9.56,10.98,"k",null,890],["Puppis","کشتی‌دم",114.91,-33.24,"k",null,674],["Pyxis","قطب‌نما",133.65,-28.45,"k",null,221],["Reticulum","شبکه",58.36,-60.8,"k",null,114],["Sculptor","مجسمه‌ساز",6.95,-32.23,"k",null,475],["Scorpius","عقرب (کژدم)",251.36,-32.16,"k",null,497],["Scutum","سپر",280.1,-9.86,"k",null,109],["Serpens","مار (حیه)",247.42,4.81,"k",null,637],["Sextans","سدس",154.09,-2.62,"k",null,314],["Sagitta","سهم (تیر)",295.66,18.73,"k",null,80],["Sagittarius","قوس (کماندار)",287.54,-27.51,"k",null,867],["Taurus","ثور (گاو)",66.17,17.09,"k",null,797],["Telescopium","تلسکوپ",289.92,-51.22,"k",null,252],["Triangulum Australe","مثلث جنوبی",240.94,-65.84,"k",null,110],["Triangulum","مثلث",32.07,32.16,"k",null,132],["Tucana","توکان",357.62,-64.6,"k",null,295],["Ursa Major","دب اکبر (خرس بزرگ)",165.57,54.39,"k",null,1280],["Ursa Minor","دب اصغر (خرس کوچک)",225.58,76.67,"k",null,256],["Vela","بادبان",144.16,-48.07,"k",null,500],["Virgo","سنبله (خوشه)",199.33,-2.67,"k",null,1294],["Volans","ماهی پرنده",117.06,-69.67,"k",null,142],["Vulpecula","روباهک",304.26,24.87,"k",null,268]];
+const ALLOBJ = DSO.concat(CONST);
+const DTYPE = {g: 'کهکشان', n: 'سحابی', c: 'خوشه', p: 'سحابی سیاره‌نما', k: 'صورت فلکی'};
+const DCATS = [['all', 'همه'], ['fav', '★ نشان‌شده'], ['n', 'سحابی'], ['g', 'کهکشان'], ['c', 'خوشه'], ['p', 'سیاره‌نما'], ['k', 'صورت‌های فلکی']];
+const dui = {cat: store.get('dsoCat', 'all'), q: '', vis: store.get('dsoVis', true), open: null, limit: 30};
+let dcache = null;
+// برای این نقطه و این شب: نمونه‌ی ارتفاع هر جرم هر ۱۰ دقیقه از ظهر تا ظهر فردا
+function dsoData(n) {
+  const {lat, lon} = spotData, key = `${lat.toFixed(3)},${lon.toFixed(3)},${+n.base},${SUN}`;
+  if (dcache && dcache.key === key) return dcache;
+  const t0 = +n.base, step = 6e5, T = [];
+  for (let t = t0; t <= t0 + 864e5; t += step) { const d = new Date(t); T.push({t, d, sun: SunCalc.getPosition(d, lat, lon).altitude / DEG, moon: SunCalc.getMoonPosition(d, lat, lon).altitude / DEG}); }
+  const items = ALLOBJ.map(o => {
+    const a = T.map(p => raDecAlt(p.d, lat, lon, o[2], o[3]));
+    let rise = null, set = null, tr = 0, pk = -90, pt = null;
+    for (let i = 1; i < a.length; i++) {
+      if (a[i - 1] <= 0 && a[i] > 0 && rise == null) rise = T[i].t;
+      if (a[i - 1] > 0 && a[i] <= 0 && set == null && rise != null) set = T[i].t;
+      if (a[i] > a[tr]) tr = i;
+      if (T[i].sun < SUN && a[i] > pk) { pk = a[i]; pt = T[i].t; }
+    }
+    if (set == null) for (let i = 1; i < a.length; i++) if (a[i - 1] > 0 && a[i] <= 0) { set = T[i].t; break; }
+    const always = a.every(v => v > 0), never = a.every(v => v <= 0);
+    return {o, a, rise, set, transit: T[tr].t, maxAlt: a[tr], pk: pt ? pk : -90, pt, always, never};
+  });
+  return dcache = {key, T, items, ns: +n.sunset, ne: +n.sunrise};
+}
+// نمودار کوچک (فهرست) یا بزرگ (باز شده) ارتفاع یک جرم از غروب تا طلوع خورشید
+function dsoSvg(D, it, big) {
+  const W_ = big ? 600 : 126, H = big ? 200 : 46, X0 = big ? 34 : 2, X1 = W_ - 2, Y0 = 3, Y1 = big ? 178 : 43;
+  const t0 = D.ns - 36e5, t1 = D.ne + 36e5, x = t => X0 + (t - t0) / (t1 - t0) * (X1 - X0), y = a => Y1 - clamp(a, 0, 90) / 90 * (Y1 - Y0);
+  const idx = D.T.map((p, i) => i).filter(i => D.T[i].t >= t0 && D.T[i].t <= t1);
+  let g = '';
+  for (let k = 1; k < idx.length; k++) { const p = D.T[idx[k]], q = D.T[idx[k - 1]]; if (p.sun >= SUN) g += `<rect x="${x(q.t).toFixed(1)}" y="${Y0}" width="${(x(p.t) - x(q.t) + .4).toFixed(1)}" height="${Y1 - Y0}" fill="#ffffff" opacity="${p.sun >= 0 ? .1 : .05}"/>`; }
+  for (const a of big ? [0, 30, 60, 90] : [0, 30]) g += `<line x1="${X0}" x2="${X1}" y1="${y(a)}" y2="${y(a)}" stroke="#2e364d" ${a ? 'stroke-dasharray="3 4"' : ''}/>` + (big ? `<text x="${X0 - 5}" y="${y(a) + 4}" text-anchor="end">${fa(a)}°</text>` : '');
+  if (big) for (let h = Math.ceil(t0 / 36e5) * 36e5; h <= t1; h += 36e5) { const d = new Date(h); if (d.getHours() % 2) continue; g += `<text x="${x(h).toFixed(1)}" y="${Y1 + 15}" text-anchor="middle">${fa(d.getHours())}</text>`; }
+  const curve = (get, c, extra) => { let seg = [], out = ''; const fl = () => { if (seg.length > 1) out += `<polyline points="${seg.join(' ')}" fill="none" stroke="${c}" ${extra}/>`; seg = []; };
+    for (const i of idx) { const v = get(i); if (v > 0) seg.push(`${x(D.T[i].t).toFixed(1)},${y(v).toFixed(1)}`); else fl(); } fl(); return out; };
+  if (big) g += curve(i => D.T[i].moon, '#e9edf6', 'stroke-width="1.5" stroke-dasharray="5 4" opacity=".7"');
+  g += curve(i => it.a[i], '#7d9cf0', `stroke-width="${big ? 2.4 : 2}" stroke-linejoin="round"`);
+  const now = Date.now(); if (now > t0 && now < t1) g += `<line x1="${x(now).toFixed(1)}" x2="${x(now).toFixed(1)}" y1="${Y0}" y2="${Y1}" stroke="#ff5b4f" stroke-width="1.2"/>`;
+  if (it.pt) g += `<circle cx="${x(it.pt).toFixed(1)}" cy="${y(it.pk).toFixed(1)}" r="${big ? 4 : 2.6}" fill="#7d9cf0"/>`;
+  return `<svg class="${big ? '' : 'spark'}" viewBox="0 0 ${W_} ${H}" aria-hidden="true">${g}</svg>`;
+}
+function dsoList(n) {
+  const D = dsoData(n), fav = store.get('dsoFav', []), q = dui.q.trim().toLowerCase().replace(/\s+/g, '');
+  let list = D.items.filter(it => {
+    if (dui.cat === 'fav' ? !fav.includes(it.o[0]) : dui.cat === 'all' ? it.o[4] === 'k' && !q : it.o[4] !== dui.cat) return false;
+    if (q && !(it.o[0].toLowerCase().includes(q) || (it.o[1] || '').toLowerCase().replace(/\s+/g, '').includes(q))) return false;
+    if (dui.vis && !q && it.pk < 20) return false;
+    return true;
+  }).sort((a, b) => b.pk - a.pk);
+  const total = list.length; list = list.slice(0, dui.limit);
+  const tm = t => t ? esc(hm(new Date(t))) : '—';
+  const rows = list.map(it => {
+    const [id, nm, , , ty, mag, sz] = it.o, on = fav.includes(id);
+    const rst = it.never ? 'امروز از این نقطه طلوع نمی‌کند' : it.always ? `همیشه بالای افق · اوج ${tm(it.transit)}` : `طلوع ${tm(it.rise)} · اوج ${tm(it.transit)} · غروب ${tm(it.set)}`;
+    const pk = it.pt ? `بیشترین ارتفاع در تاریکی ${fa(it.pk)}° ساعت ${tm(it.pt)}` : 'در ساعت‌های تاریک زیر افق';
+    return `<div class="drow"><div class="top" data-open="${id}">
+      <div><div class="nm">${esc(nm || id)}${nm ? `<small>${esc(id)}</small>` : ''}</div>
+        <div class="meta">${DTYPE[ty] || ''}${mag != null ? ' · قدر ' + fa(mag, 1) : ''}${sz ? (ty === 'k' ? ' · مساحت ' + fa(sz) + ' درجه‌ی مربع' : ' · ' + fa(sz) + '′') : ''}</div>
+        <div class="meta">${rst}</div><div class="meta">${pk}</div></div>
+      ${dsoSvg(D, it, false)}
+      <button class="fav" data-fav="${id}" aria-pressed="${on}" aria-label="نشان کردن">${on ? '★' : '☆'}</button></div>
+      ${dui.open === id ? `<div class="big2">${dsoSvg(D, it, true)}<p class="note">خط آبی: ارتفاع ${esc(nm || id)} · خط‌چین سفید: ماه · خط قرمز: الان · نوار روشن: هنوز تاریک نشده.</p></div>` : ''}
+    </div>`;
+  }).join('');
+  return `<h2 style="margin-top:14px">اجرام عمیق امشب</h2>
+    <div class="dcats" id="dcats">${DCATS.map(([k, t]) => `<button data-c="${k}" aria-pressed="${dui.cat === k}">${t}</button>`).join('')}</div>
+    <div class="dtools"><input type="search" id="dq" placeholder="جستجو: M42، آندرومدا، جبار، Orion…" value="${esc(dui.q)}"><label><input type="checkbox" id="dvis" ${dui.vis ? 'checked' : ''}> فقط آن‌هایی که امشب بالای ۲۰° می‌روند</label></div>
+    <div class="dlist" id="dlist">${rows || '<p class="empty">جرمی با این فیلتر نیست.</p>'}</div>
+    ${total > list.length ? `<button class="btn" id="dmore" style="margin-top:8px;width:100%">نمایش بیشتر (${fa(total - list.length)} مورد دیگر)</button>` : ''}
+    <p class="note">مرتب بر اساس بیشترین ارتفاع در ساعت‌های تاریک امشب. برای صورت‌های فلکی، ارتفاع مرکز صورت فلکی نشان داده می‌شود. روی هر ردیف بزن تا نمودار بزرگ با ماه باز شود؛ ☆ برای نشان کردن. داده‌ی اجرام: OpenNGC.</p>`;
+}
+function bindDso() {
+  const box = $('#dsoBox'); if (!box) return;
+  const redraw = () => { box.innerHTML = dsoList(nightTimes(spotNight)); bindDso(); };
+  $$('#dcats button').forEach(b => b.onclick = () => { dui.cat = b.dataset.c; dui.limit = 30; store.set('dsoCat', dui.cat); redraw(); });
+  const qi = $('#dq'); qi.oninput = () => { dui.q = qi.value; dui.limit = 30; const pos = qi.selectionStart; redraw(); const q2 = $('#dq'); q2.focus(); q2.setSelectionRange(pos, pos); };
+  $('#dvis').onchange = e => { dui.vis = e.target.checked; store.set('dsoVis', dui.vis); redraw(); };
+  if ($('#dmore')) $('#dmore').onclick = () => { dui.limit += 30; redraw(); };
+  $$('#dlist .fav').forEach(b => b.onclick = e => { e.stopPropagation(); const id = b.dataset.fav; let f = store.get('dsoFav', []); f = f.includes(id) ? f.filter(v => v !== id) : [...f, id]; store.set('dsoFav', f); redraw(); });
+  $$('#dlist .top').forEach(r => r.onclick = () => { dui.open = dui.open === r.dataset.open ? null : r.dataset.open; redraw(); });
+}
 const placeTxt = (x, label) => x ? `${esc(x.p[4] || label)} · ${fa(x.d, 1)} کیلومتر` : '—';
+// مقدار واقعی هر عامل برای بخش «چرا این امتیاز؟»؛ null یعنی داده‌ای نیست
+function whyValue(k, o, lg) {
+  switch (k) {
+    case 'cloud': return o.total == null ? null : `ابر کل ${fa(o.total)}٪` + (o.low != null ? ` (پایین ${fa(o.low)}٪، میانی ${fa(o.mid)}٪، بالا ${fa(o.high)}٪)` : '');
+    case 'moon': return o.moonAlt > 0 ? `${fa(o.moonFrac * 100)}٪ روشن، ${fa(o.moonAlt)}° بالای افق` : `زیر افق (${fa(o.moonFrac * 100)}٪ روشن)`;
+    case 'light': return o.sqm == null ? null : `SQM ${fa(o.sqm, 2)}`;
+    case 'local': {
+      if (!PL && !RD) return null;
+      const p = [];
+      if (lg.v) p.push(`روستا ${fa(lg.v.d, 1)} کیلومتر`);
+      if (lg.t) p.push(`شهرک ${fa(lg.t.d, 1)} کیلومتر`);
+      if (lg.c) p.push(`شهر ${fa(lg.c.d, 1)} کیلومتر`);
+      if (lg.r) p.push(`جاده ${fa(lg.r.d, 1)} کیلومتر${lg.r.lit ? ' (روشن)' : ''}`);
+      return p.length ? p.join('، ') : 'دور از آبادی و جاده‌ی اصلی';
+    }
+    case 'dust': return o.aod == null ? null : `AOD ${fa(o.aod, 2)}` + (o.dust != null ? `، غبار ${fa(o.dust)} µg/m³` : '');
+    case 'hum': return o.rh == null ? null : `رطوبت ${fa(o.rh)}٪`;
+    case 'wind': return o.wind == null ? null : `${fa(o.wind)} کیلومتر بر ساعت`;
+    case 'seeing': return o.jet == null ? null : `باد ۲۵۰ هکتوپاسکال ${fa(o.jet)} کیلومتر بر ساعت`;
+    case 'core': return o.core == null ? null : (o.core > 0 ? `${fa(o.core)}° بالای افق` : 'زیر افق') + ` (بیشینه در این عرض ${fa(90 - Math.abs(o.lat + 29.008))}°)`;
+    case 'planets': if (!o.tg) return null; return TARGETS.map(([k, n]) => `${n} ${o.tg.alt[k] > 0 ? fa(o.tg.alt[k]) + '° از اوج ' + fa(Math.max(0, o.tg.max[k])) + '°' : 'زیر افق'}`).join('، ');
+  }
+  return null;
+}
 function renderSpot() {
   const {lat, lon, elev} = spotData, n = nightTimes(spotNight), lg = localGlare(lat, lon), rows = hourRows(n, lg);
   const dark = rows.filter(r => r.f.dark === 1);
   const best = dark.reduce((m, r) => !m || r.f.score > m.f.score ? r : m, null);
-  const avg = dark.length ? Math.round(dark.reduce((s, r) => s + r.f.score, 0) / dark.length) : 0;
+  const tn = W.planets > 0 ? targetNight(rows) : null;
+  const avg = tn ? tn.total : dark.length ? Math.round(dark.reduce((s, r) => s + r.f.score, 0) / dark.length) : 0;
   const lv = lightAt(lat, lon), sqm = lv != null ? sqmOf(lv) : null, m = moonInfo(n.base, lat, lon);
   const core = rows.filter(r => r.f.dark && r.o.core > 10), jetMax = rows.length ? Math.max(...rows.map(r => r.o.jet || 0)) : 0;
   const seeing = jetMax < 60 ? 'خوب' : jetMax < 120 ? 'متوسط' : 'ضعیف';
@@ -669,16 +922,23 @@ function renderSpot() {
   const tabs = [0, 1, 2, 3].map(k => { const d = new Date(); d.setDate(d.getDate() + k); return `<button class="btn" data-n="${k}" aria-pressed="${k === spotNight}" style="${k === spotNight ? 'background:var(--red);color:#1a0705;border-color:var(--red);font-weight:700' : ''}">${k === 0 ? 'امشب' : esc(d.toLocaleDateString('fa-IR', {weekday: 'long'}))}</button>`; }).join('');
   const bars = rows.map(r => `<div class="${r.f.dark === 1 ? '' : 'tw'}" style="height:${Math.max(2, r.f.score)}%;background:${scoreColor(r.f.score)}"></div>`).join('');
   const hrs = rows.map((r, i) => `<span>${i % 2 ? '' : r.t.getHours()}</span>`).join('');
-  const why = best ? FACT.filter(([k]) => W[k] > 0).map(([k, nm]) => { const v = best.f[k], p = Math.pow(v, W[k]); return `<div><span>${esc(nm)}</span><i><b style="width:${Math.round(p * 100)}%;background:${p > .85 ? 'var(--ok)' : p > .6 ? 'var(--warn)' : 'var(--red)'}"></b></i><em>×${p.toFixed(2)}</em></div>`; }).join('') : '';
+  const why = best ? FACT.filter(([k]) => W[k] > 0).map(([k, nm]) => {
+    const val = whyValue(k, best.o, lg);
+    if (val == null) return `<div class="na"><span>${esc(nm)}<small>داده نیست${k === 'light' ? ' (light.js)' : k === 'local' ? ' (osm.js)' : ''}</small></span><i></i><em>—</em></div>`;
+    const v = best.f[k], p = Math.pow(v, W[k]);
+    return `<div><span>${esc(nm)}<small>${esc(val)}</small></span><i><b style="width:${Math.round(p * 100)}%;background:${p > .85 ? 'var(--ok)' : p > .6 ? 'var(--warn)' : 'var(--red)'}"></b></i><em>×${p.toFixed(2)}</em></div>`;
+  }).join('') : '';
   const table = rows.filter(r => r.f.dark).map(r => `<tr><td>${esc(hm(r.t))}</td><td style="color:${scoreColor(r.f.score)};font-weight:700">${fa(r.f.score)}</td><td>${fa(r.o.total)}٪</td><td>${r.o.aod == null ? '—' : fa(r.o.aod, 2)}</td><td>${r.o.moonAlt > 0 ? fa(r.o.moonAlt) + '°' : 'زیر افق'}</td><td>${fa(r.o.rh)}٪</td><td>${fa(r.o.wind)}</td><td>${fa(r.o.jet || 0)}</td><td>${r.o.core > 0 ? fa(r.o.core) + '°' : '—'}</td></tr>`).join('');
   const ll = `${lat.toFixed(5)},${lon.toFixed(5)}`;
   $('#spot').innerHTML = `
     <h2>گزارش نقطه <small style="color:var(--mut);font-weight:400">${fa(lat, 4)}، ${fa(lon, 4)} · ${esc(PROFILES[prof].name)}</small></h2>
     <div class="ntabs">${tabs}</div>
     <div class="big"><b style="color:${scoreColor(avg)}">${fa(avg)}</b><span>از ۱۰۰ · ${esc(verdict)}</span></div>
-    <p class="note">${best && best.f.score > 0 ? `بهترین ساعت <b style="color:var(--ink)">${esc(hm(best.t))}</b> با امتیاز ${fa(best.f.score)}` : 'در ساعت‌های تاریک این شب امتیاز مناسبی پیدا نشد.'}</p>
+    <p class="note">${tn ? 'امتیاز کلی = میانگین امتیاز چهار جرم، هر کدام در بهترین ساعت خودش. ' : ''}${best && best.f.score > 0 ? `${tn ? 'بهترین ساعت برای همه با هم' : 'بهترین ساعت'} <b style="color:var(--ink)">${esc(hm(best.t))}</b> با امتیاز ${fa(best.f.score)}` : 'در ساعت‌های تاریک این شب امتیاز مناسبی پیدا نشد.'}</p>
     <div class="bars">${bars || '<p class="empty">داده‌ای برای این شب نیست</p>'}</div><div class="hrs">${hrs}</div>
     <p class="note">ستون‌های کم‌رنگ: هنوز به حد تاریکی این پروفایل نرسیده.</p>
+    ${tn ? targetChart(n, rows, tn) : ''}
+    ${prof === 'deep' ? `<div id="dsoBox">${dsoList(n)}</div>` : ''}
     ${why ? `<h2 style="margin-top:14px">چرا این امتیاز؟ (بهترین ساعت)</h2><div class="why">${why}</div>` : ''}
     <div class="nav">
       <a class="btn p" href="geo:${ll}?q=${ll}">مسیریابی با اپ گوشی</a>
@@ -699,6 +959,7 @@ function renderSpot() {
     ${table ? `<div class="scroll"><table class="h"><thead><tr><th>ساعت</th><th>امتیاز</th><th>ابر</th><th>AOD</th><th>ماه</th><th>رطوبت</th><th>باد</th><th>جت</th><th>راه شیری</th></tr></thead><tbody>${table}</tbody></table></div>` : ''}
     <p class="note">${rows.some(r => r.o.rh > 85 || r.temp - r.dew < 2) ? '<span class="warn">رطوبت بالا یا دما نزدیک نقطه‌ی شبنم: احتمال بخار گرفتن لنز؛ گرم‌کن لنز همراه داشته باش.</span> ' : ''}${lg.r && lg.r.d < 2 ? '<span class="warn">کمتر از ۲ کیلومتر تا آزادراه یا بزرگراه: نور ماشین‌ها در عکس می‌افتد.</span> ' : ''}AOD زیر ۰٫۱ یعنی هوای شفاف و بالای ۰٫۴ یعنی غبار محسوس.</p>`;
   $$('#spot .ntabs button').forEach(b => b.onclick = () => { spotNight = +b.dataset.n; renderSpot(); });
+  bindDso();
   $('#copyLL').onclick = async e => { try { await navigator.clipboard.writeText(ll); e.target.textContent = 'کپی شد'; } catch (x) { e.target.textContent = ll; } };
 }
 

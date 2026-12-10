@@ -65,7 +65,8 @@ def fetch_radiance():
         try:                                   # API جدید (2025+)
             from blackmarble import BlackMarble
             bm = BlackMarble(token=token, output_directory=CACHE_DIR)
-            return bm.raster(gdf, product_id="VNP46A4", date_range=date)
+            import datetime
+            return bm.raster(gdf, product_id="VNP46A4", date_range=datetime.date(year, 1, 1))
         except ImportError:
             pass
         from blackmarble.raster import bm_raster   # API قدیم

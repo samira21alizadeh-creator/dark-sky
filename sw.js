@@ -1,5 +1,5 @@
 // کش برای کار آفلاین: پوسته‌ی اپ و داده‌ها همیشه، پیش‌بینی آخرین نسخه، کاشی‌های نقشه تا سقف مشخص
-const V = 'astro-v2', TILES = 'astro-tiles-v1', MAXT = 2500;
+const V = 'astro-v3', TILES = 'astro-tiles-v1', MAXT = 2500;
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'light.js', 'osm.js',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js',
